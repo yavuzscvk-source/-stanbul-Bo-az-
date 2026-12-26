@@ -12,8 +12,7 @@ Browser-based 3D maritime exploration project built with Three.js and Vite. Desk
 - Drag with mouse: orbit camera
 - Camera: cycle follow distance; Map: schematic map; Pause: pause simulation
 
-## Current build
-- Integrated CC0 Poly Haven sailing ship models, 1K PBR materials, and a 2K HDRI for image-based reflections. Assets load from the public CDN.
+## Current build- Integrated CC0 Poly Haven sailing ship models, 1K PBR materials, and a 2K HDRI for image-based reflections. Assets load from the public CDN.
 - Added 1K brick, concrete, and roof tile PBR materials.
 - Reduced the shoreline building count and water mesh workload for better browser performance.
 - Removed the floating flat white wake plane that appeared to follow under the player boat.
@@ -26,7 +25,5 @@ Browser-based 3D maritime exploration project built with Three.js and Vite. Desk
 - Reduced water mesh workload and limited device pixel ratio for smoother mobile rendering.
 
 ## Roadmap
-Accurate geographic coastline and landmarks, licensed high-detail GLB assets, improved water reflections, missions, economy, boat ownership, races, audio, save system, and full device/browser QA. This remains an early playable foundation, not a photorealistic final build.
-
-## Asset licenses
+Accurate geographic coastline and landmarks, licensed high-detail GLB assets, improved water reflections, missions, economy, boat ownership, races, audio, save system, and full device/browser QA. This remains an early playable foundation, not a photorealistic final build.## Asset licenses
 All third-party assets are CC0 and are documented in ASSET_CREDITS.md.
