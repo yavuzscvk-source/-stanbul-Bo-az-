@@ -12,21 +12,21 @@
   <div id="loading"><div class="ring"></div><b>ISTANBUL BOSPHORUS</b><small>BOĞAZ YÜKLENİYOR</small></div>
   <canvas id="game"></canvas><div class="shade"></div>
   <header>
-    <div class="brand"><strong>İB</strong><span>ISTANBUL<small>BOSPHORUS EXPERIENCE</small></span></div>
-    <div class="live">● CANLI DÜNYA　|　<span id="time"></span></div>
+    <div class="brand"><strong>İB</strong><span>ISTANBUL<small>BOSPHORUS EXPERIENCE</small></span></div>    <div class="live">● CANLI DÜNYA　|　<span id="time"></span></div>
+    <div class="wallet"><small>BANKA</small><b>₺<span id="credits">750</span></b></div>
     <button id="pause" aria-label="Oyunu duraklat">Ⅱ</button>
   </header>
   <section class="intro"><small>✦ SERBEST SEYİR　/　BÖLÜM 01</small><h1>Boğaz'ın<br><i>çağrısı.</i></h1><p>İki kıta arasında kendi rotanı çiz.</p><label>⌖　İSTANBUL BOĞAZI　 •　 GÜN BATIMI</label></section>
   <footer>
     <div><small>HIZ / GPS</small><b><span id="speed">0</span> <sup>KM/H</sup></b><small class="gear">VİTES: <span id="gear">BOŞ</span></small></div>
+    <div class="mission-hud"><small>GÖREV</small><b id="missionHud">SERBEST SEYİR</b></div>
     <div class="keys">W / ↑　GAZ　 S / ↓　GERİ　 A D / ← →　DÜMEN</div>
     <div class="loc"><small>KONUM</small><b id="location">ORTAKÖY AÇIKLARI</b></div>
   </footer>
   <div class="asset-credits">3D ASSETS & PBR MATERIALS: POLY HAVEN</div>
-  <nav><button id="camera">◉<small>KAMERA</small></button><button id="map">⌖<small>HARİTA</small></button></nav>
+  <nav><button id="missions">✦<small>GÖREV</small></button><button id="garage">⚓<small>GARAJ</small></button><button id="camera">◉<small>KAMERA</small></button><button id="map">⌖<small>HARİTA</small></button></nav>
   <div class="touch-controls" aria-label="Tekne sürüş kontrolleri">
-    <div class="steering">
-      <button data-control="steer" data-value="1" aria-label="Sola dön">◀</button>
+    <div class="steering">      <button data-control="steer" data-value="1" aria-label="Sola dön">◀</button>
       <button data-control="steer" data-value="-1" aria-label="Sağa dön">▶</button>
     </div>
     <div class="throttle">
@@ -35,8 +35,21 @@
     </div>
   </div>
   <div id="mapPanel"><button id="closeMap" aria-label="Haritayı kapat">×</button><b>BOĞAZ HARİTASI</b><p>KUZEY　—　RUMELİ HİSARI</p><div class="mapline">15 TEMMUZ KÖPRÜSÜ<br><br>ORTAKÖY<br><br>KIZ KULESİ</div><p>GÜNEY　—　MARMARA</p></div>
+  <div id="missionPanel" class="game-panel">
+    <button class="panel-close" id="closeMissions">×</button>
+    <small>BOĞAZ GÖREVLERİ</small><h2>Rotanı seç.</h2>
+    <article><b>Kız Kulesi'ne ulaş</b><p>Üsküdar açıklarına ilerle ve tarihi kulenin çevresine yanaş.</p><span>ÖDÜL　₺300</span><button id="startTowerMission">GÖREVİ BAŞLAT</button></article>
+    <article><b>Köprü altından geç</b><p>15 Temmuz Şehitler Köprüsü'nün altından güvenli şekilde geç.</p><span>ÖDÜL　₺450</span><button id="startBridgeMission">GÖREVİ BAŞLAT</button></article>
+    <p id="missionStatus">Bir görev seçerek maceraya başla.</p>  </div>
+  <div id="garagePanel" class="game-panel">
+    <button class="panel-close" id="closeGarage">×</button>
+    <small>TEKNE GARAJI</small><h2>Motor atölyesi.</h2>
+    <div class="garage-stat"><span>Motor seviyesi</span><b id="engineLevel">1 / 4</b></div>
+    <div class="garage-stat"><span>Azami hız</span><b id="engineSpeed">52 km/sa</b></div>
+    <p>Motor yükseltmeleri teknenin hızını artırır. Kazandığın parayla tekneni geliştir.</p>
+    <button id="buyEngine">MOTORU YÜKSELT　·　₺500</button>
+  </div>
   <div id="pausePanel"><div><small>SEYİR DURDURULDU</small><h2>Bir nefes al.</h2><button id="resume">SEYRİ SÜRDÜR →</button></div></div>
 </div>
 <script type="module" src="/src/main.js"></script>
 </body>
-</html>
