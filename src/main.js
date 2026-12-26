@@ -63,9 +63,21 @@ new HDRLoader().load('https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/belfa
 // Water surface: reduced tessellation keeps mobile browsers responsive.
 const waterGeo = new THREE.PlaneGeometry(1050, 12000, 72, 180);
 waterGeo.rotateX(-Math.PI / 2);
+const rippleSize = 128, rippleData = new Uint8Array(rippleSize * rippleSize * 4);
+for (let y = 0; y < rippleSize; y++) for (let x = 0; x < rippleSize; x++) {
+  const i = (y * rippleSize + x) * 4;
+  const a = Math.sin(x * 0.24 + Math.sin(y * 0.11) * 2.1) * 0.18 + Math.sin(y * 0.19 + x * 0.035) * 0.12;
+  const b = Math.cos(y * 0.2 + Math.sin(x * 0.09) * 1.8) * 0.17 + Math.cos(x * 0.16 - y * 0.05) * 0.1;
+  rippleData[i] = 128 + a * 255; rippleData[i + 1] = 128 + b * 255;
+  rippleData[i + 2] = 250; rippleData[i + 3] = 255;
+}
+const waterNormal = new THREE.DataTexture(rippleData, rippleSize, rippleSize, THREE.RGBAFormat);
+waterNormal.wrapS = waterNormal.wrapT = THREE.RepeatWrapping;
+waterNormal.repeat.set(14, 85); waterNormal.needsUpdate = true;
 const water = new THREE.Mesh(waterGeo, new THREE.MeshPhysicalMaterial({
-  color: 0x16495a, metalness: 0.28, roughness: 0.19, clearcoat: 1,
-  clearcoatRoughness: 0.1, envMapIntensity: 0.7
+  color: 0x16495a, metalness: 0.24, roughness: 0.13, clearcoat: 1,
+  clearcoatRoughness: 0.08, envMapIntensity: 0.85, normalMap: waterNormal,
+  normalScale: new THREE.Vector2(0.22, 0.22)
 }));
 water.position.y = -0.8; water.receiveShadow = true; scene.add(water);
 const pos = waterGeo.attributes.position;
@@ -83,7 +95,7 @@ shore(-1); shore(1);
 
 async function loadRealCity() {
   try {
-    const response = await fetch('/data/bosphorus-buildings.json.gz');
+    const response = await fetch('/data/bosphorus-buildings.bin');
     if (!response.ok) throw new Error('Building dataset unavailable');
     const compressed = await response.arrayBuffer();
     const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'));
@@ -102,8 +114,8 @@ async function loadRealCity() {
       const h=Math.max(4,Math.min(95,h0/10)), a=a0/1000, side=x<0?-1:1;
       if(Math.abs(x)<535) x=side*(535+Math.abs(x)*0.18);
       const mi=[5,6,8].includes(type)?1:[2,3,7].includes(type)?2:i%7===0?3:0;
-      o.position.set(x,h/2,z); o.rotation.set(0,a,0); o.scale.set(w,h,d); o.updateMatrix(); meshes[mi].setMatrixAt(meshes[mi].count++,o.matrix);
-      o.position.set(x,h+0.22,z); o.scale.set(w,1,d); o.updateMatrix(); roofs.setMatrixAt(roofs.count++,o.matrix);
+      o.position.set(x,h/2+5,z); o.rotation.set(0,a,0); o.scale.set(w,h,d); o.updateMatrix(); meshes[mi].setMatrixAt(meshes[mi].count++,o.matrix);
+      o.position.set(x,h+5.22,z); o.scale.set(w,1,d); o.updateMatrix(); roofs.setMatrixAt(roofs.count++,o.matrix);
       const floors=Math.min(12,Math.max(1,Math.floor(h/3.2))), panes=Math.min(12,Math.max(1,Math.floor(w/6.5)));
       for(const sign of [-1,1]) for(let f=0;f<floors;f++) for(let n=0;n<panes&&wc<26000;n++){
         const lx=-w/2+(n+0.5)*w/panes, lz=sign*(d/2+0.055);
@@ -218,6 +230,22 @@ for(const side of [-1,1]){
  const cleat=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.32,8),mat(0xb4a27e,.25,.8));cleat.position.set(side*2.25,2.9,5.5);boat.add(cleat);
 }
 const sternDeck=new THREE.Mesh(new THREE.BoxGeometry(5,.25,2.4),mat(0x8c7d69,.7));sternDeck.position.set(0,1.8,-7.1);boat.add(sternDeck);
+const playerBoatUrl = 'https://tevy.dev/models/speedboat/v1/' + (matchMedia('(max-width: 700px)').matches ? 'lod1.glb' : 'lod0.glb');
+gltfLoader.load(playerBoatUrl, gltf => {
+  const model = gltf.scene;
+  model.updateMatrixWorld(true);
+  const bounds = new THREE.Box3().setFromObject(model);
+  const size = bounds.getSize(new THREE.Vector3());
+  const center = bounds.getCenter(new THREE.Vector3());
+  const scale = 1.42;
+  model.scale.setScalar(scale);
+  model.position.set(-center.x * scale, -bounds.min.y * scale + 0.15, -center.z * scale);
+  model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  boat.clear();
+  boat.add(model);
+  console.info('CC0 player speedboat model loaded:', size.toArray());
+}, undefined, error => console.warn('Keeping procedural player boat fallback.', error));
+
 
 const roof = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.35, 5.7), mat(0xf2eee5, 0.25));
 roof.position.set(0, 5, -1); boat.add(roof);
