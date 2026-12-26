@@ -13,7 +13,7 @@ scene.fog = new THREE.FogExp2(0x8ca9b0, 0.00022);
 const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 15000);
 camera.position.set(0, 17, 40);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio, matchMedia('(max-width: 700px)').matches ? 1.2 : 1.75));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -358,7 +358,8 @@ function ship(x, z, scale, color) {
   group.position.set(x, 0, z); scene.add(group); return group;
 }
 const ships = [ship(-65, -250, 1.1, 0xe6e1d4), ship(75, 320, 0.8, 0x344f60),
-  ship(-110, 560, 1.5, 0x8b4c3d), ship(120, -720, 0.9, 0xe1dfd4)];
+  ship(-110, 560, 1.5, 0x8b4c3d), ship(120, -720, 0.9, 0xe1dfd4),
+  ship(115, 1750, 0.9, 0x344f60), ship(-130, -1800, 0.75, 0xe6e1d4)];
 // Detailed, licensed Poly Haven ships replace two distant traffic blockouts.
 // Procedural ships remain visible if a model fails to load.
 const polyShipRoot = 'https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/dutch_ship_large_01/';
@@ -391,9 +392,28 @@ function loadDetailedShip(group, targetLength, heading = 0) {
     group.clear(); group.add(model); group.rotation.y = heading;
   }).catch(error => console.warn('Using fallback traffic ship; Poly Haven model unavailable.', error));
 }
-loadDetailedShip(ships[0], 62, 0);
-loadDetailedShip(ships[2], 48, Math.PI);
-const trafficSpeeds = [7, -4, -6, 5];
+loadDetailedShip(ships[1], 62, 0);
+loadDetailedShip(ships[3], 48, Math.PI);
+function loadTrafficModel(group, slug, length, heading = 0, desktopLod = 'lod1.glb', mobileLod = 'lod2.glb') {
+  const lod = matchMedia('(max-width: 700px)').matches ? mobileLod : desktopLod;
+  gltfLoader.load('https://tevy.dev/models/' + slug + '/v1/' + lod, gltf => {
+    const model = gltf.scene; model.updateMatrixWorld(true);
+    let bounds = new THREE.Box3().setFromObject(model), size = bounds.getSize(new THREE.Vector3());
+    if (size.x > size.z) model.rotation.y = Math.PI / 2;
+    model.updateMatrixWorld(true); bounds = new THREE.Box3().setFromObject(model);
+    const center = bounds.getCenter(new THREE.Vector3()), factor = length / Math.max(size.x, size.z);
+    model.scale.setScalar(factor);
+    model.position.set(-center.x * factor, -bounds.min.y * factor, -center.z * factor);
+    model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    group.traverse(o => { if (o.isMesh) { o.geometry?.dispose(); const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{m?.map?.dispose();m?.normalMap?.dispose();m?.roughnessMap?.dispose();m?.dispose();}); } });
+    group.clear(); group.add(model); group.rotation.y = heading;
+  }, undefined, error => console.warn('Traffic vessel fallback active:', slug, error));
+}
+loadTrafficModel(ships[0], 'car-ferry', 82, 0, 'lod1.glb', 'lod2.glb');
+loadTrafficModel(ships[2], 'sailing-yacht', 16, Math.PI, 'lod0.glb', 'lod1.glb');
+loadTrafficModel(ships[4], 'tugboat', 25, 0, 'lod1.glb', 'lod2.glb');
+loadTrafficModel(ships[5], 'rigid-inflatable-boat', 10, Math.PI, 'lod1.glb', 'lod2.glb');
+const trafficSpeeds = [5, -4, -6, 5, 3, -7];
 ships.forEach((v,i) => { v.userData.speed = trafficSpeeds[i]; v.rotation.y = trafficSpeeds[i] < 0 ? Math.PI : 0; });
 
 const birds = [];
@@ -417,6 +437,31 @@ addEventListener('keydown', event => {
 });
 addEventListener('keyup', event => { keys[event.key.toLowerCase()] = false; });
 addEventListener('blur', () => { for (const key in keys) keys[key] = false; touch.throttle = 0; touch.steer = 0; });
+let audioContext = null, engineOscillator = null, engineGain = null, engineFilter = null, soundEnabled = true;
+function initializeEngineAudio() {
+  if (audioContext) { audioContext.resume?.(); return; }
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    audioContext = new AudioCtx();
+    engineOscillator = audioContext.createOscillator();
+    engineFilter = audioContext.createBiquadFilter();
+    engineGain = audioContext.createGain();
+    engineOscillator.type = 'sawtooth';
+    engineOscillator.frequency.value = 48;
+    engineFilter.type = 'lowpass'; engineFilter.frequency.value = 180;
+    engineGain.gain.value = 0;
+    engineOscillator.connect(engineFilter).connect(engineGain).connect(audioContext.destination);
+    engineOscillator.start();
+  } catch (error) { console.warn('Engine audio unavailable on this device.', error); }
+}
+addEventListener('pointerdown', initializeEngineAudio, { once: true });
+addEventListener('keydown', initializeEngineAudio, { once: true });
+document.querySelector('#sound').onclick = () => {
+  initializeEngineAudio(); soundEnabled = !soundEnabled;
+  document.querySelector('#sound').classList.toggle('muted', !soundEnabled);
+};
+
 document.querySelectorAll('[data-control]').forEach(button => {
   const control = button.dataset.control;
   const press = event => { event.preventDefault(); button.setPointerCapture?.(event.pointerId); touch[control] = Number(button.dataset.value); button.classList.add('pressed'); };
@@ -555,7 +600,9 @@ function animate() {
     boat.position.x += Math.sin(heading) * speed * dt;
     boat.position.z += Math.cos(heading) * speed * dt;
     boat.position.x = THREE.MathUtils.clamp(boat.position.x, -500, 500);
-    boat.position.y = Math.sin(t * 2.2) * 0.12;
+    boat.position.y = Math.sin(t * 1.35) * 0.2 + Math.cos(t * 2.1) * 0.06;
+    boat.rotation.z = THREE.MathUtils.damp(boat.rotation.z, -rudder * Math.min(0.16, Math.abs(speed) * 0.006), 2.2, dt);
+    boat.rotation.x = THREE.MathUtils.damp(boat.rotation.x, throttle * 0.035 + Math.sin(t * 1.7) * 0.012, 2.0, dt);
 
     waterNormal.offset.set(t * 0.0018, t * 0.006);
     // Wave geometry updates every few frames to reduce mobile GPU/CPU load.
@@ -607,6 +654,12 @@ function animate() {
   );
   camera.position.lerp(desired, 1 - Math.pow(0.001, dt));
   camera.lookAt(boat.position.x, boat.position.y + 4, boat.position.z + Math.cos(heading) * 18);
+  if (audioContext && engineOscillator && engineGain) {
+    const level = soundEnabled && !paused ? Math.min(0.055, 0.004 + Math.abs(speed) * 0.0014) : 0;
+    engineGain.gain.setTargetAtTime(level, audioContext.currentTime, 0.12);
+    engineOscillator.frequency.setTargetAtTime(42 + Math.abs(speed) * 3.1, audioContext.currentTime, 0.1);
+    engineFilter.frequency.setTargetAtTime(150 + Math.abs(speed) * 18, audioContext.currentTime, 0.15);
+  }
   document.querySelector('#speed').textContent = Math.round(Math.abs(speed) * 1.85);
   document.querySelector('#gear').textContent = speed > 0.5 ? 'İLERİ' : speed < -0.5 ? 'GERİ' : 'BOŞ';
   const z = boat.position.z;
@@ -619,7 +672,7 @@ function animate() {
 animate();
 function resize() {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  renderer.setSize(innerWidth, innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio, matchMedia('(max-width: 700px)').matches ? 1.2 : 1.75));
 }
 addEventListener('resize', resize);
 document.querySelector('#time').textContent = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
