@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import './style.css';
 
@@ -162,14 +163,17 @@ function addShoreInfrastructure() {
     }
     poles.count=pi;lamps.count=pi;trees.count=ti;crowns.count=ti;
     for(const m of [poles,lamps,trees,crowns]){m.instanceMatrix.needsUpdate=true;m.castShadow=true;scene.add(m);}
+    const pierMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(120,1.3,14),wood,6);pierMesh.count=0;
+    const postMesh=new THREE.InstancedMesh(new THREE.CylinderGeometry(.55,.7,3.2,8),mat(0x4b4137),24);
+    const pierDummy=new THREE.Object3D();let postIndex=0;
     for(const z of [-2450,-1650,-850,350,1250,2200]){
-      const pier=new THREE.Mesh(new THREE.BoxGeometry(120,1.3,14),wood);
-      pier.position.set(side*465,1.2,z);pier.castShadow=true;scene.add(pier);
+      const bend=45*Math.sin(z/900)+25*Math.sin(z/300);
+      pierDummy.position.set(side*(465+bend),1.2,z);pierDummy.rotation.set(0,Math.atan(side*(45/900*Math.cos(z/900)+25/300*Math.cos(z/300))),0);pierDummy.scale.set(1,1,1);pierDummy.updateMatrix();pierMesh.setMatrixAt(pierMesh.count++,pierDummy.matrix);
       for(const end of [-1,1])for(const edge of [-1,1]){
-        const post=new THREE.Mesh(new THREE.CylinderGeometry(.55,.7,3.2,8),mat(0x4b4137));
-        post.position.set(side*465+end*52,2.5,z+edge*5.3);scene.add(post);
+        pierDummy.position.set(side*(465+bend)+end*52,2.5,z+edge*5.3);pierDummy.rotation.set(0,0,0);pierDummy.updateMatrix();postMesh.setMatrixAt(postIndex++,pierDummy.matrix);
       }
     }
+    postMesh.count=postIndex;pierMesh.instanceMatrix.needsUpdate=true;postMesh.instanceMatrix.needsUpdate=true;scene.add(pierMesh,postMesh);
   }
 }
 addShoreInfrastructure();
@@ -225,7 +229,7 @@ async function loadRealCoastline() {
     const data=JSON.parse(await new Response(stream).text());
     const stone=new THREE.MeshStandardMaterial({color:0x8b8a7e,roughness:.95});
     const edge=new THREE.MeshStandardMaterial({color:0xc1b39a,roughness:.82});
-    let count=0;
+    const walls=[],lips=[];let count=0;
     for(const line of data.lines){
       const points=line.map(([x,z])=>new THREE.Vector3(x/10,5.35,z/10));
       if(points.length<3)continue;
@@ -233,13 +237,15 @@ async function loadRealCoastline() {
       const meanZ=points.reduce((a,p)=>a+p.z,0)/points.length;
       if(Math.abs(meanX)>1450||Math.abs(meanZ)>5200)continue;
       const curve=new THREE.CatmullRomCurve3(points);
-      const wall=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(24,points.length*2),1.7,5,false),stone);
-      wall.receiveShadow=true;scene.add(wall);
-      const lipPoints=points.map(p=>new THREE.Vector3(p.x,6.6,p.z));
-      const lipCurve=new THREE.CatmullRomCurve3(lipPoints);
-      scene.add(new THREE.Mesh(new THREE.TubeGeometry(lipCurve,Math.max(24,points.length*2),.34,5,false),edge));
+      walls.push(new THREE.TubeGeometry(curve,Math.max(24,points.length*2),1.7,5,false));
+      const lipCurve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(p.x,6.6,p.z)));
+      lips.push(new THREE.TubeGeometry(lipCurve,Math.max(24,points.length*2),.34,5,false));
       count++;
     }
+    const wallGeometry=mergeGeometries(walls,false),lipGeometry=mergeGeometries(lips,false);
+    walls.forEach(g=>g.dispose());lips.forEach(g=>g.dispose());
+    if(wallGeometry)scene.add(new THREE.Mesh(wallGeometry,stone));
+    if(lipGeometry)scene.add(new THREE.Mesh(lipGeometry,edge));
     console.info('OpenStreetMap coastline segments loaded:',count);
   } catch(error) { console.warn('Using curved procedural shoreline fallback.',error); }
 }
