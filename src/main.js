@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import './style.css';
 
@@ -30,6 +32,12 @@ fill.position.set(160, 90, 100); scene.add(fill);
 const mat = (c, r = 0.8, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
 const textureLoader = new THREE.TextureLoader();
 const gltfLoader = new GLTFLoader();
+const ktx2Loader = new KTX2Loader()
+  .setTranscoderPath('https://cdn.jsdelivr.net/npm/three@0.183.0/examples/jsm/libs/basis/')
+  .detectSupport(renderer);
+gltfLoader.setKTX2Loader(ktx2Loader);
+gltfLoader.setMeshoptDecoder(MeshoptDecoder);
+
 function configurePbr(material, urls, repeatX = 2, repeatY = 2) {
   const color = textureLoader.load(urls[0]); color.colorSpace = THREE.SRGBColorSpace;
   color.wrapS = color.wrapT = THREE.RepeatWrapping; color.repeat.set(repeatX, repeatY);
@@ -92,7 +100,42 @@ function shore(side) {
   const promenade = new THREE.Mesh(new THREE.BoxGeometry(54, 1.4, 10800), mat(0xb5aa94, 0.9));
   promenade.position.set(side * 550, 4.8, 0); promenade.receiveShadow = true; scene.add(promenade);
 }
+
 shore(-1); shore(1);
+function addShoreInfrastructure() {
+  const roadMat=mat(0x303a3c,.96), lineMat=mat(0xc9c5b6,.8), wood=mat(0x75604b,.9);
+  const poleGeo=new THREE.CylinderGeometry(.14,.22,8,8), lampGeo=new THREE.BoxGeometry(1.8,.35,.8);
+  const treeTrunk=new THREE.CylinderGeometry(.55,.8,4,7), treeCanopy=new THREE.IcosahedronGeometry(5.2,1);
+  for(const side of [-1,1]){
+    const road=new THREE.Mesh(new THREE.BoxGeometry(22,.3,10800),roadMat);
+    road.position.set(side*760,4.95,0);scene.add(road);
+    const poles=new THREE.InstancedMesh(poleGeo,mat(0x596265,.42,.65),82);
+    const lamps=new THREE.InstancedMesh(lampGeo,new THREE.MeshStandardMaterial({color:0xf3d5a0,emissive:0xffbd70,emissiveIntensity:.65}),82);
+    const trees=new THREE.InstancedMesh(treeTrunk,mat(0x65513d),54);
+    const crowns=new THREE.InstancedMesh(treeCanopy,mat(0x526c55,.95),54);
+    const o=new THREE.Object3D();let pi=0,ti=0;
+    for(let z=-3000;z<=3000;z+=75){
+      o.position.set(side*600,9,z);o.rotation.set(0,0,0);o.scale.set(1,1,1);o.updateMatrix();poles.setMatrixAt(pi,o.matrix);
+      o.position.set(side*600,13.1,z);o.scale.set(1,1,1);o.updateMatrix();lamps.setMatrixAt(pi++,o.matrix);
+      if(z%150===0&&ti<54){
+        o.position.set(side*(690+(Math.sin(z*.01)*18)),7,z+24);o.scale.set(1,1,1);o.updateMatrix();trees.setMatrixAt(ti,o.matrix);
+        o.position.set(side*(690+(Math.sin(z*.01)*18)),13,z+24);o.scale.set(1,1,1);o.updateMatrix();crowns.setMatrixAt(ti++,o.matrix);
+      }
+    }
+    poles.count=pi;lamps.count=pi;trees.count=ti;crowns.count=ti;
+    for(const m of [poles,lamps,trees,crowns]){m.instanceMatrix.needsUpdate=true;m.castShadow=true;scene.add(m);}
+    for(const z of [-2450,-1650,-850,350,1250,2200]){
+      const pier=new THREE.Mesh(new THREE.BoxGeometry(120,1.3,14),wood);
+      pier.position.set(side*465,1.2,z);pier.castShadow=true;scene.add(pier);
+      for(const end of [-1,1])for(const edge of [-1,1]){
+        const post=new THREE.Mesh(new THREE.CylinderGeometry(.55,.7,3.2,8),mat(0x4b4137));
+        post.position.set(side*465+end*52,2.5,z+edge*5.3);scene.add(post);
+      }
+    }
+  }
+}
+addShoreInfrastructure();
+
 
 async function loadRealCity() {
   try {
@@ -231,22 +274,34 @@ for(const side of [-1,1]){
  const cleat=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.32,8),mat(0xb4a27e,.25,.8));cleat.position.set(side*2.25,2.9,5.5);boat.add(cleat);
 }
 const sternDeck=new THREE.Mesh(new THREE.BoxGeometry(5,.25,2.4),mat(0x8c7d69,.7));sternDeck.position.set(0,1.8,-7.1);boat.add(sternDeck);
-const playerBoatUrl = 'https://tevy.dev/models/speedboat/v1/' + (matchMedia('(max-width: 700px)').matches ? 'lod1.glb' : 'lod0.glb');
-gltfLoader.load(playerBoatUrl, gltf => {
-  const model = gltf.scene;
-  model.updateMatrixWorld(true);
-  const bounds = new THREE.Box3().setFromObject(model);
-  const size = bounds.getSize(new THREE.Vector3());
-  const center = bounds.getCenter(new THREE.Vector3());
-  const scale = 1.42;
-  model.scale.setScalar(scale);
-  model.position.set(-center.x * scale, -bounds.min.y * scale + 0.15, -center.z * scale);
-  model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  boat.clear();
-  boat.add(model);
-  console.info('CC0 player speedboat model loaded:', size.toArray());
-}, undefined, error => console.warn('Keeping procedural player boat fallback.', error));
-
+const boatCatalog = {
+  speedboat: { name: 'Sport Speedboat', url: 'speedboat', desktop: 'lod0.glb', mobile: 'lod1.glb', length: 13, maxSpeed: 28, turn: 0.65, price: 0 },
+  jetski: { name: 'Personal Watercraft', url: 'personal-watercraft', desktop: 'lod0.glb', mobile: 'lod1.glb', length: 4.8, maxSpeed: 34, turn: 0.95, price: 900 },
+  tug: { name: 'Harbour Tug', url: 'tugboat', desktop: 'lod1.glb', mobile: 'lod2.glb', length: 25, maxSpeed: 14, turn: 0.32, price: 4500 }
+};
+let playerBoatLoad = 0;
+function loadPlayerBoat(id) {
+  const spec = boatCatalog[id] || boatCatalog.speedboat, token = ++playerBoatLoad;
+  const lod = matchMedia('(max-width: 700px)').matches ? spec.mobile : spec.desktop;
+  const url = 'https://tevy.dev/models/' + spec.url + '/v1/' + lod;
+  gltfLoader.load(url, gltf => {
+    if (token !== playerBoatLoad) return;
+    const model = gltf.scene;
+    model.updateMatrixWorld(true);
+    let bounds = new THREE.Box3().setFromObject(model);
+    let size = bounds.getSize(new THREE.Vector3());
+    if (size.x > size.z) model.rotation.y = Math.PI / 2;
+    model.updateMatrixWorld(true);
+    bounds = new THREE.Box3().setFromObject(model);
+    const center = bounds.getCenter(new THREE.Vector3());
+    const factor = spec.length / Math.max(size.x, size.z);
+    model.scale.setScalar(factor);
+    model.position.set(-center.x * factor, -bounds.min.y * factor + 0.15, -center.z * factor);
+    model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    boat.clear(); boat.add(model);
+    console.info('CC0 boat model loaded:', spec.name);
+  }, undefined, error => console.warn('Keeping previous boat model; load failed:', spec.name, error));
+}
 
 const roof = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.35, 5.7), mat(0xf2eee5, 0.25));
 roof.position.set(0, 5, -1); boat.add(roof);
@@ -353,31 +408,60 @@ try { saved = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') || {}; } catch 
 let credits = Math.max(0, Number(saved.credits ?? 750));
 let engineLevel = Math.min(3, Math.max(0, Number(saved.engineLevel ?? 0)));
 const completedMissions = new Set(saved.completedMissions || []);
+const ownedBoats = new Set(saved.ownedBoats || ['speedboat']);
+ownedBoats.add('speedboat');
+let activeBoatId = ownedBoats.has(saved.activeBoatId) ? saved.activeBoatId : 'speedboat';
+loadPlayerBoat(activeBoatId);
 const missions = {
   tower: { title: 'KIZ KULESİNE ULAŞ', target: new THREE.Vector3(-500, 0, -2800), reward: 300, radius: 48 },
   bridge: { title: 'KÖPRÜ ALTINDAN GEÇ', target: new THREE.Vector3(0, 0, -450), reward: 450, radius: 62 }
 };
-let activeMission = null;
+let activeMission = null, activeRace = null;
 function saveGame() {
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ credits, engineLevel, completedMissions: [...completedMissions] })); } catch {}
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ credits, engineLevel, completedMissions: [...completedMissions], ownedBoats: [...ownedBoats], activeBoatId })); } catch {}
 }
 function refreshGameUi() {
   document.querySelector('#credits').textContent = credits.toLocaleString('tr-TR');
   document.querySelector('#engineLevel').textContent = (engineLevel + 1) + ' / 4';
-  document.querySelector('#engineSpeed').textContent = Math.round((28 + engineLevel * 5) * 1.85) + ' km/sa';
+  document.querySelector('#engineSpeed').textContent = Math.round((boatCatalog[activeBoatId].maxSpeed + engineLevel * 5) * 1.85) + ' km/sa';
+  document.querySelector('#activeBoatName').textContent = boatCatalog[activeBoatId].name;
+  const buyJetski = document.querySelector('#buyJetski'), selectJetski = document.querySelector('#selectJetski');
+  buyJetski.disabled = ownedBoats.has('jetski') || credits < boatCatalog.jetski.price;
+  buyJetski.textContent = ownedBoats.has('jetski') ? 'SATIN ALINDI' : 'SATIN AL · ₺900';
+  selectJetski.disabled = !ownedBoats.has('jetski') || activeBoatId === 'jetski';
+  const buyTug = document.querySelector('#buyTug'), selectTug = document.querySelector('#selectTug');
+  buyTug.disabled = ownedBoats.has('tug') || credits < boatCatalog.tug.price;
+  buyTug.textContent = ownedBoats.has('tug') ? 'SATIN ALINDI' : 'SATIN AL · ₺4.500';
+  selectTug.disabled = !ownedBoats.has('tug') || activeBoatId === 'tug';
+  document.querySelector('#selectSpeedboat').disabled = activeBoatId === 'speedboat';
   const buy = document.querySelector('#buyEngine');
   buy.disabled = engineLevel >= 3 || credits < 500;
   buy.textContent = engineLevel >= 3 ? 'MAKSİMUM SEVİYE' : 'MOTORU YÜKSELT · ₺500';
-  document.querySelector('#missionHud').textContent = activeMission ? activeMission.title : 'SERBEST SEYİR';
+  document.querySelector('#missionHud').textContent = activeRace ? 'BOĞAZ SPRINT YARIŞI' : activeMission ? activeMission.title : 'SERBEST SEYİR';
   document.querySelector('#startTowerMission').disabled = completedMissions.has('tower');
   document.querySelector('#startBridgeMission').disabled = completedMissions.has('bridge');
 }
 function startMission(id) {
   if (completedMissions.has(id)) return;
+  activeRace = null;
   activeMission = { id, ...missions[id] };
   missionMarker.position.copy(activeMission.target); missionMarker.visible = true;
   document.querySelector('#missionStatus').textContent = 'HEDEF: ' + activeMission.title;
   document.querySelector('#missionPanel').classList.remove('open'); refreshGameUi();
+}
+function startRace() {
+  activeMission = null;
+  activeRace = { checkpoints: [new THREE.Vector3(-120,0,850), new THREE.Vector3(220,0,1750), new THREE.Vector3(0,0,2700)], index: 0, startedAt: clock.getElapsed(), limit: 150, reward: 650 };
+  missionMarker.position.copy(activeRace.checkpoints[0]); missionMarker.visible = true;
+  document.querySelector('#missionStatus').textContent = 'YARIŞ BAŞLADI · İLK KONTROL NOKTASINA İLERLE';
+  document.querySelector('#missionPanel').classList.remove('open'); refreshGameUi();
+}
+function finishRace(success) {
+  if (!activeRace) return;
+  const reward = success ? activeRace.reward : 0;
+  activeRace = null; missionMarker.visible = false; credits += reward;
+  document.querySelector('#missionStatus').textContent = success ? 'YARIŞ TAMAMLANDI · ₺' + reward + ' KAZANDIN!' : 'SÜRE DOLDU · YARIŞI TAMAMLAYAMADIN';
+  saveGame(); refreshGameUi();
 }
 function finishMission() {
   if (!activeMission) return;
@@ -392,7 +476,24 @@ document.querySelector('#closeMissions').onclick = () => document.querySelector(
 document.querySelector('#closeGarage').onclick = () => document.querySelector('#garagePanel').classList.remove('open');
 document.querySelector('#startTowerMission').onclick = () => startMission('tower');
 document.querySelector('#startBridgeMission').onclick = () => startMission('bridge');
+document.querySelector('#startRace').onclick = startRace;
 document.querySelector('#buyEngine').onclick = () => { if (engineLevel < 3 && credits >= 500) { credits -= 500; engineLevel++; saveGame(); refreshGameUi(); } };
+function selectBoat(id) {
+  if (!ownedBoats.has(id) || !boatCatalog[id]) return;
+  activeBoatId = id; loadPlayerBoat(id); saveGame(); refreshGameUi();
+}
+function purchaseBoat(id) {
+  const spec = boatCatalog[id];
+  if (!spec || ownedBoats.has(id) || credits < spec.price) return;
+  credits -= spec.price; ownedBoats.add(id); activeBoatId = id;
+  loadPlayerBoat(id); saveGame(); refreshGameUi();
+}
+document.querySelector('#buyJetski').onclick = () => purchaseBoat('jetski');
+document.querySelector('#buyTug').onclick = () => purchaseBoat('tug');
+document.querySelector('#selectJetski').onclick = () => selectBoat('jetski');
+document.querySelector('#selectTug').onclick = () => selectBoat('tug');
+document.querySelector('#selectSpeedboat').onclick = () => selectBoat('speedboat');
+
 refreshGameUi();
 const clock = new THREE.Timer();
 let speed = 0, heading = 0, rudder = 0, frame = 0;
@@ -405,16 +506,16 @@ function animate() {
       (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) + touch.throttle));
     const steerInput = Math.max(-1, Math.min(1,
       (keys.a || keys.arrowleft ? 1 : 0) - (keys.d || keys.arrowright ? 1 : 0) + touch.steer));
-    const targetSpeed = throttle > 0 ? (28 + engineLevel * 5) * throttle : throttle < 0 ? 10 * throttle : 0;
+    const targetSpeed = throttle > 0 ? (boatCatalog[activeBoatId].maxSpeed + engineLevel * 5) * throttle : throttle < 0 ? 10 * throttle : 0;
     speed = THREE.MathUtils.damp(speed, targetSpeed, throttle === 0 ? 0.75 : 1.35, dt);
     rudder = THREE.MathUtils.damp(rudder, steerInput, 5, dt);
     // Reverse steering is intentionally weaker; at zero speed the boat does not spin in place.
     const steeringAuthority = Math.min(1, Math.abs(speed) / 5) * (speed >= 0 ? 1 : -0.55);
-    heading += rudder * steeringAuthority * dt * (0.65 + Math.abs(speed) * 0.025);
+    heading += rudder * steeringAuthority * dt * (boatCatalog[activeBoatId].turn + Math.abs(speed) * 0.025);
     boat.rotation.y = heading;
     boat.position.x += Math.sin(heading) * speed * dt;
     boat.position.z += Math.cos(heading) * speed * dt;
-    boat.position.x = THREE.MathUtils.clamp(boat.position.x, -600, 600);
+    boat.position.x = THREE.MathUtils.clamp(boat.position.x, -500, 500);
     boat.position.y = Math.sin(t * 2.2) * 0.12;
 
     // Wave geometry updates every other frame to reduce mobile GPU/CPU load.
@@ -432,6 +533,22 @@ function animate() {
     birds.forEach((bird, i) => { bird.position.x += Math.sin(t * 0.3 + i) * 0.05; bird.position.z += Math.cos(t * 0.2 + i) * 0.08; });
   }
 
+  if (activeRace && !paused) {
+    const elapsed = t - activeRace.startedAt;
+    const remainingTime = Math.max(0, Math.ceil(activeRace.limit - elapsed));
+    const checkpoint = activeRace.checkpoints[activeRace.index];
+    if (boat.position.distanceTo(checkpoint) <= 75) {
+      activeRace.index++;
+      if (activeRace.index >= activeRace.checkpoints.length) finishRace(true);
+      else {
+        missionMarker.position.copy(activeRace.checkpoints[activeRace.index]);
+        document.querySelector('#missionStatus').textContent = 'KONTROL NOKTASI ' + activeRace.index + ' / 3 · ' + remainingTime + ' SN';
+      }
+    } else {
+      document.querySelector('#missionStatus').textContent = 'KONTROL NOKTASI ' + (activeRace.index + 1) + ' / 3 · ' + remainingTime + ' SN';
+    }
+    if (activeRace && remainingTime <= 0) finishRace(false);
+  }
   if (activeMission) {
     const remaining = boat.position.distanceTo(activeMission.target);
     document.querySelector('#missionStatus').textContent = 'HEDEFE KALAN: ' + Math.round(remaining) + ' m';
@@ -452,6 +569,9 @@ function animate() {
   document.querySelector('#gear').textContent = speed > 0.5 ? 'İLERİ' : speed < -0.5 ? 'GERİ' : 'BOŞ';
   const z = boat.position.z;
   document.querySelector('#location').textContent = z < -2450 ? 'KIZ KULESİ AÇIKLARI' : z < -850 ? 'DOLMABAHÇE SAHİLİ' : z < -250 ? 'ORTAKÖY AÇIKLARI' : z < 800 ? '15 TEMMUZ KÖPRÜSÜ' : 'RUMELİ HİSARI ROTASI';
+  const mapPlayer = document.querySelector('#mapPlayer');
+  mapPlayer.setAttribute('cx', ((boat.position.x + 1300) / 2600 * 320).toFixed(1));
+  mapPlayer.setAttribute('cy', ((3200 - boat.position.z) / 6400 * 500).toFixed(1));
   renderer.render(scene, camera);
 }
 animate();
