@@ -16,7 +16,8 @@ Browser-based 3D maritime exploration project built with Three.js and Vite. Desk
 - Added 1,800 real OpenStreetMap building footprints along both Bosphorus shores, with instanced facades, roof materials and window details.
 - Added recognizable 3D landmark silhouettes for Ortaköy Mosque, Dolmabahçe Palace, Maiden’s Tower and Rumeli Fortress.
 - Added a CC0 player fleet: sport speedboat, personal watercraft and harbour tug, with lighter LODs on mobile.
-- Added Poly Haven PBR materials, sailing-ship traffic and adaptive 1K/2K HDR environment lighting.
+- Added Poly Haven PBR materials, animated ferry/tug/sailing traffic, a procedural sunset sky and adaptive 1K/2K HDR environment lighting.
+- Added a live schematic map, water ripples, boat roll/pitch response and synthesized engine audio with a mute control.
 - Added 1K brick, concrete, and roof tile PBR materials plus procedural micro-ripples in the water.
 - Reduced the shoreline building count and water mesh workload for better browser performance.
 - Removed the floating flat white wake plane that appeared to follow under the player boat.
@@ -30,7 +31,7 @@ Browser-based 3D maritime exploration project built with Three.js and Vite. Desk
 - Reduced water mesh workload and limited device pixel ratio for smoother mobile rendering.
 
 ## Roadmap
-Accurate shoreline and terrain contours, high-detail bespoke landmark models, more boat types, audio, expanded mission chains, and broader device QA remain on the roadmap. This remains an evolving playable build, not a finished photorealistic simulator.
+Accurate shoreline and terrain contours, high-detail bespoke landmark models, more boat types, expanded mission chains, and broader device QA remain on the roadmap. This remains an evolving playable build, not a finished photorealistic simulator.
 
 ## Asset licenses
 All third-party assets are CC0 and are documented in ASSET_CREDITS.md.
