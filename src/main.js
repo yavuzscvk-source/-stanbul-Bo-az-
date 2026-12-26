@@ -53,7 +53,8 @@ configurePbr(tiledRoof, [
 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clay_roof_tiles/clay_roof_tiles_diff_1k.jpg',
 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clay_roof_tiles/clay_roof_tiles_nor_gl_1k.jpg',
 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clay_roof_tiles/clay_roof_tiles_rough_1k.jpg']);
-new HDRLoader().load('https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/belfast_sunset_2k.hdr', texture => {
+const hdrResolution = matchMedia('(max-width: 700px)').matches ? '1k' : '2k';
+new HDRLoader().load('https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/' + hdrResolution + '/belfast_sunset_' + hdrResolution + '.hdr', texture => {
   texture.mapping = THREE.EquirectangularReflectionMapping;
   scene.environment = texture;
   scene.environmentIntensity = 0.42;
@@ -171,7 +172,7 @@ function addFort(x,z){
  const stone=mat(0x77786d,.98),dark=mat(0x5e625b,.98);put(new THREE.BoxGeometry(210,24,18),stone,x,12,z);
  for(const [dx,dz,h] of [[-92,-30,42],[0,0,52],[92,30,38],[-55,48,32],[60,-48,35]]){put(new THREE.CylinderGeometry(12,15,h,12),dark,x+dx,h/2,z+dz);put(new THREE.CylinderGeometry(15,12,3,12),stone,x+dx,h+1,z+dz);}
 }
-addOrtakoy(190,-340);addDolmabahce(-1030,-1250);addMaiden(-500,-2800);addFort(720,2850);
+addOrtakoy(565,-340);addDolmabahce(-1030,-1250);addMaiden(-500,-2800);addFort(1180,2850);
 
 function bridge(z, scale = 1) {
   const group = new THREE.Group(), steel = mat(0x777f82, 0.45, 0.55);
