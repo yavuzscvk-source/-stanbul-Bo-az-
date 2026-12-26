@@ -122,12 +122,19 @@ function shore(side) {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(1650, 11200), mat(0x536052, 1));
   ground.rotation.x = -Math.PI / 2; ground.position.set(side * 1375, 4.6, 0);
   ground.receiveShadow = true; scene.add(ground);
-  const seawall = new THREE.Mesh(new THREE.BoxGeometry(24, 7, 10800), mat(0x777c79, 0.95));
-  seawall.position.set(side * 515, 1.7, 0); seawall.receiveShadow = true; scene.add(seawall);
-  const promenade = new THREE.Mesh(new THREE.BoxGeometry(54, 1.4, 10800), mat(0xb5aa94, 0.9));
-  promenade.position.set(side * 550, 4.8, 0); promenade.receiveShadow = true; scene.add(promenade);
+  const wall = new THREE.InstancedMesh(new THREE.BoxGeometry(24,7,42),mat(0x777c79,.95),270);
+  const walk = new THREE.InstancedMesh(new THREE.BoxGeometry(54,1.4,42),mat(0xb5aa94,.9),270);
+  const o=new THREE.Object3D();let n=0;
+  for(let z=-5380;z<=5380;z+=40){
+    const bend=45*Math.sin(z/900)+25*Math.sin(z/300);
+    const slope=side*(45/900*Math.cos(z/900)+25/300*Math.cos(z/300));
+    o.rotation.set(0,Math.atan(slope),0);
+    o.position.set(side*(515+bend),1.7,z);o.scale.set(1,1,1);o.updateMatrix();wall.setMatrixAt(n,o.matrix);
+    o.position.set(side*(550+bend),4.8,z);o.updateMatrix();walk.setMatrixAt(n++,o.matrix);
+  }
+  wall.count=n;walk.count=n;wall.instanceMatrix.needsUpdate=true;walk.instanceMatrix.needsUpdate=true;
+  wall.receiveShadow=true;walk.receiveShadow=true;scene.add(wall,walk);
 }
-
 shore(-1); shore(1);
 function addShoreInfrastructure() {
   const roadMat=mat(0x303a3c,.96), lineMat=mat(0xc9c5b6,.8), wood=mat(0x75604b,.9);
@@ -142,11 +149,12 @@ function addShoreInfrastructure() {
     const crowns=new THREE.InstancedMesh(treeCanopy,mat(0x526c55,.95),54);
     const o=new THREE.Object3D();let pi=0,ti=0;
     for(let z=-3000;z<=3000;z+=75){
-      o.position.set(side*600,9,z);o.rotation.set(0,0,0);o.scale.set(1,1,1);o.updateMatrix();poles.setMatrixAt(pi,o.matrix);
-      o.position.set(side*600,13.1,z);o.scale.set(1,1,1);o.updateMatrix();lamps.setMatrixAt(pi++,o.matrix);
+      const bend=45*Math.sin(z/900)+25*Math.sin(z/300);
+      o.position.set(side*(600+bend),9,z);o.rotation.set(0,0,0);o.scale.set(1,1,1);o.updateMatrix();poles.setMatrixAt(pi,o.matrix);
+      o.position.set(side*(600+bend),13.1,z);o.scale.set(1,1,1);o.updateMatrix();lamps.setMatrixAt(pi++,o.matrix);
       if(z%150===0&&ti<54){
-        o.position.set(side*(690+(Math.sin(z*.01)*18)),7,z+24);o.scale.set(1,1,1);o.updateMatrix();trees.setMatrixAt(ti,o.matrix);
-        o.position.set(side*(690+(Math.sin(z*.01)*18)),13,z+24);o.scale.set(1,1,1);o.updateMatrix();crowns.setMatrixAt(ti++,o.matrix);
+        o.position.set(side*(690+bend+(Math.sin(z*.01)*18)),7,z+24);o.scale.set(1,1,1);o.updateMatrix();trees.setMatrixAt(ti,o.matrix);
+        o.position.set(side*(690+bend+(Math.sin(z*.01)*18)),13,z+24);o.scale.set(1,1,1);o.updateMatrix();crowns.setMatrixAt(ti++,o.matrix);
       }
     }
     poles.count=pi;lamps.count=pi;trees.count=ti;crowns.count=ti;
@@ -184,6 +192,7 @@ async function loadRealCity() {
       let x=x0/10, w=Math.max(5,Math.min(90,w0/10)), d=Math.max(5,Math.min(90,d0/10));
       const h=Math.max(4,Math.min(95,h0/10)), a=a0/1000, side=x<0?-1:1;
       if(Math.abs(x)<535) x=side*(535+Math.abs(x)*0.18);
+      x += side*(45*Math.sin(z/900)+25*Math.sin(z/300));
       const mi=[5,6,8].includes(type)?1:[2,3,7].includes(type)?2:i%7===0?3:0;
       o.position.set(x,h/2+5,z); o.rotation.set(0,a,0); o.scale.set(w,h,d); o.updateMatrix(); meshes[mi].setMatrixAt(meshes[mi].count++,o.matrix);
       o.position.set(x,h+5.22,z); o.scale.set(w,1,d); o.updateMatrix(); roofs.setMatrixAt(roofs.count++,o.matrix);
@@ -243,11 +252,28 @@ function addFort(x,z){
  for(const [dx,dz,h] of [[-92,-30,42],[0,0,52],[92,30,38],[-55,48,32],[60,-48,35]]){put(new THREE.CylinderGeometry(12,15,h,12),dark,x+dx,h/2,z+dz);put(new THREE.CylinderGeometry(15,12,3,12),stone,x+dx,h+1,z+dz);}
 }
 addOrtakoy(565,-340);addDolmabahce(-1030,-1250);addMaiden(-500,-2800);addFort(1180,2850);
+const missionMarker = new THREE.Group();
+const markerRing = new THREE.Mesh(new THREE.TorusGeometry(22,1.25,8,48),new THREE.MeshBasicMaterial({color:0xffd18a,transparent:true,opacity:.88}));
+markerRing.rotation.x=Math.PI/2;markerRing.position.y=1.5;missionMarker.add(markerRing);
+const markerBeam = new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,38,12),new THREE.MeshBasicMaterial({color:0xffd18a,transparent:true,opacity:.18}));
+markerBeam.position.y=20;missionMarker.add(markerBeam);
+missionMarker.visible=false;scene.add(missionMarker);
+
 
 function bridge(z, scale = 1) {
   const group = new THREE.Group(), steel = mat(0x777f82, 0.45, 0.55);
   const deck = new THREE.Mesh(new THREE.BoxGeometry(920 * scale, 3 * scale, 18 * scale), steel);
   deck.position.y = 53 * scale; group.add(deck);
+  const asphalt = new THREE.Mesh(new THREE.BoxGeometry(920*scale,.45*scale,18*scale),mat(0x30383b,.95));
+  asphalt.position.y = 54.7*scale; group.add(asphalt);
+  for(const side of [-1,1]){
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(920*scale,1.25*scale,.35*scale),mat(0x9ba5a5,.45,.55));
+    rail.position.set(0,56*scale,side*8.8*scale);group.add(rail);
+  }
+  const laneMarks = new THREE.InstancedMesh(new THREE.BoxGeometry(7*scale,.08*scale,.28*scale),mat(0xe3d8bd,.8),65);
+  const laneDummy=new THREE.Object3D();
+  for(let i=0;i<65;i++){laneDummy.position.set((-416+i*13)*scale,55.0*scale,0);laneDummy.scale.set(1,1,1);laneDummy.updateMatrix();laneMarks.setMatrixAt(i,laneDummy.matrix);}
+  laneMarks.instanceMatrix.needsUpdate=true;group.add(laneMarks);
   for (const x of [-385, 385]) {
     const tower = new THREE.Mesh(new THREE.BoxGeometry(7 * scale, 105 * scale, 8 * scale), steel);
     tower.position.set(x * scale, 53 * scale, 0); group.add(tower);
