@@ -1,5 +1,9 @@
-[stdout cut: the last 4000 of 4209 bytes]
-lor" content="#071522">
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#071522">
   <meta name="description" content="İstanbul Boğazı'nda açık dünya tekne sürüş deneyimi.">
   <title>İstanbul Bosphorus — Open World</title>
 </head>
@@ -32,21 +36,38 @@ lor" content="#071522">
       <button data-control="throttle" data-value="-1" aria-label="Geri git">▼<small>GERİ</small></button>
     </div>
   </div>
-  <div id="mapPanel"><button id="closeMap" aria-label="Haritayı kapat">×</button><b>BOĞAZ HARİTASI</b><p>KUZEY　—　RUMELİ HİSARI</p><div class="mapline">15 TEMMUZ KÖPRÜSÜ<br><br>ORTAKÖY<br><br>KIZ KULESİ</div><p>GÜNEY　—　MARMARA</p></div>
+  <div id="mapPanel"><button id="closeMap" aria-label="Haritayı kapat">×</button><b>BOĞAZ HARİTASI</b><p>KUZEY　—　RUMELİ HİSARI</p>
+  <svg id="worldMap" viewBox="0 0 320 500" role="img" aria-label="İstanbul Boğazı şematik haritası">
+    <path d="M0 0H112 C126 70 93 125 110 190 S125 320 98 390 L108 500H0Z" fill="#263d3b"/>
+    <path d="M320 0H213 C194 72 230 126 210 190 S198 320 226 390 L214 500H320Z" fill="#263d3b"/>
+    <path d="M112 0 C126 70 93 125 110 190 S125 320 98 390 L108 500" fill="none" stroke="#b9a98b" stroke-width="2"/>
+    <path d="M213 0 C194 72 230 126 210 190 S198 320 226 390 L214 500" fill="none" stroke="#b9a98b" stroke-width="2"/>
+    <path d="M162 0L162 500" stroke="#9dc4ce" stroke-width="1" stroke-dasharray="4 7" opacity=".5"/>
+    <path d="M110 39L212 39M108 286L211 286" stroke="#d8c6a5" stroke-width="3"/>
+    <g fill="#e2bd83" font-size="8" font-family="monospace"><text x="120" y="31">FSM KÖPRÜSÜ</text><text x="116" y="278">15 TEMMUZ KÖPRÜSÜ</text><text x="15" y="410">DOLMABAHÇE</text><text x="225" y="250">ORTAKÖY</text><text x="102" y="477">KIZ KULESİ</text></g>
+    <circle cx="229" cy="296" r="5" fill="#e2bd83"/><circle cx="35" cy="405" r="4" fill="#e2bd83"/><circle cx="99" cy="478" r="4" fill="#e2bd83"/>
+    <circle id="mapPlayer" cx="162" cy="250" r="6" fill="#fff4c9" stroke="#102b38" stroke-width="3"/>
+  </svg>
+  <p>GÜNEY　—　MARMARA</p></div>
   <div id="missionPanel" class="game-panel">
     <button class="panel-close" id="closeMissions">×</button>
     <small>BOĞAZ GÖREVLERİ</small><h2>Rotanı seç.</h2>
     <article><b>Kız Kulesi'ne ulaş</b><p>Üsküdar açıklarına ilerle ve tarihi kulenin çevresine yanaş.</p><span>ÖDÜL　₺300</span><button id="startTowerMission">GÖREVİ BAŞLAT</button></article>
     <article><b>Köprü altından geç</b><p>15 Temmuz Şehitler Köprüsü'nün altından güvenli şekilde geç.</p><span>ÖDÜL　₺450</span><button id="startBridgeMission">GÖREVİ BAŞLAT</button></article>
-    <p id="missionStatus">Bir görev seçerek maceraya başla.</p>
+    <article><b>Boğaz Sprint Yarışı</b><p>Üç kontrol noktasını sırayla geç. Süre sınırı 150 saniye.</p><span>ÖDÜL　₺650</span><button id="startRace">YARIŞA KATIL</button></article>
+    <p id="missionStatus">Bir görev veya yarış seçerek maceraya başla.</p>
   </div>
   <div id="garagePanel" class="game-panel">
     <button class="panel-close" id="closeGarage">×</button>
     <small>TEKNE GARAJI</small><h2>Motor atölyesi.</h2>
     <div class="garage-stat"><span>Motor seviyesi</span><b id="engineLevel">1 / 4</b></div>
     <div class="garage-stat"><span>Azami hız</span><b id="engineSpeed">52 km/sa</b></div>
-    <p>Motor yükseltmeleri teknenin hızını artırır. Kazandığın parayla tekneni geliştir.</p>
+    <div class="garage-stat"><span>Aktif tekne</span><b id="activeBoatName">Sport Speedboat</b></div>
+    <p>Motor yükseltmeleri ve yeni tekneler satın al. Görevlerden kazandığın parayı filonu büyütmek için kullan.</p>
     <button id="buyEngine">MOTORU YÜKSELT　·　₺500</button>
+    <article class="boat-offer"><b>JET SKI · PERSONAL WATERCRAFT</b><p>Çevik, küçük ve hızlı. Azami 63 km/sa.</p><span>FİYAT　₺900</span><button id="buyJetski">SATIN AL</button><button id="selectJetski" class="secondary-action">TEKNEYİ SEÇ</button></article>
+    <article class="boat-offer"><b>HARBOUR TUG · LİMAN RÖMORKÖRÜ</b><p>Ağır gövde, güçlü manevra ve düşük seyir hızı.</p><span>FİYAT　₺4.500</span><button id="buyTug">SATIN AL</button><button id="selectTug" class="secondary-action">TEKNEYİ SEÇ</button></article>
+    <button id="selectSpeedboat" class="secondary-action">SPORT SPEEDBOAT'I SEÇ</button>
   </div>
   <div id="pausePanel"><div><small>SEYİR DURDURULDU</small><h2>Bir nefes al.</h2><button id="resume">SEYRİ SÜRDÜR →</button></div></div>
 </div>
