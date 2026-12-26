@@ -1,38 +1,71 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import './style.css';
 
 // Core scene
 const canvas = document.querySelector('#game');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x8ca9b0);
-scene.fog = new THREE.FogExp2(0x8ca9b0, 0.00075);
+scene.fog = new THREE.FogExp2(0x8ca9b0, 0.00062);
 const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 5000);
 camera.position.set(0, 17, 40);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.12;
 scene.add(new THREE.HemisphereLight(0xcce5e6, 0x293d45, 1.65));
 const sun = new THREE.DirectionalLight(0xffd4a0, 3);
 sun.position.set(-180, 260, -80);
 sun.castShadow = true;
-sun.shadow.mapSize.set(1536, 1536);
+sun.shadow.mapSize.set(1024, 1024);
 sun.shadow.camera.left = -300; sun.shadow.camera.right = 300;
 sun.shadow.camera.top = 300; sun.shadow.camera.bottom = -300;
 scene.add(sun);
 const fill = new THREE.DirectionalLight(0x8eb9d0, 0.8);
 fill.position.set(160, 90, 100); scene.add(fill);
 const mat = (c, r = 0.8, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
+const textureLoader = new THREE.TextureLoader();
+const gltfLoader = new GLTFLoader();
+function configurePbr(material, urls, repeatX = 2, repeatY = 2) {
+  const color = textureLoader.load(urls[0]); color.colorSpace = THREE.SRGBColorSpace;
+  color.wrapS = color.wrapT = THREE.RepeatWrapping; color.repeat.set(repeatX, repeatY);
+  const normal = textureLoader.load(urls[1]);
+  normal.wrapS = normal.wrapT = THREE.RepeatWrapping; normal.repeat.set(repeatX, repeatY);
+  const rough = textureLoader.load(urls[2]);
+  rough.wrapS = rough.wrapT = THREE.RepeatWrapping; rough.repeat.set(repeatX, repeatY);
+  material.map = color; material.normalMap = normal; material.normalScale.set(0.55, 0.55);
+  material.roughnessMap = rough; material.roughness = 0.9; material.needsUpdate = true;
+}
+const brickFacade = mat(0xc2ad91, 0.92), concreteFacade = mat(0xb8b4a9, 0.95), tiledRoof = mat(0x8d5140, 0.88);
+configurePbr(brickFacade, [
+'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brick_wall_001/brick_wall_001_diffuse_1k.jpg',
+'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brick_wall_001/brick_wall_001_nor_gl_1k.jpg',
+'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brick_wall_001/brick_wall_001_rough_1k.jpg']);
+configurePbr(concreteFacade, [
+'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_001/concrete_wall_001_diff_1k.jpg',
+'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_001/concrete_wall_001_nor_gl_1k.jpg',
+'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_001/concrete_wall_001_rough_1k.jpg']);
+configurePbr(tiledRoof, [
+'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clay_roof_tiles/clay_roof_tiles_diff_1k.jpg',
+'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clay_roof_tiles/clay_roof_tiles_nor_gl_1k.jpg',
+'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clay_roof_tiles/clay_roof_tiles_rough_1k.jpg']);
+new HDRLoader().load('https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/belfast_sunset_2k.hdr', texture => {
+  texture.mapping = THREE.EquirectangularReflectionMapping;
+  scene.environment = texture;
+  scene.environmentIntensity = 0.42;
+});
+
 
 // Water surface: reduced tessellation keeps mobile browsers responsive.
-const waterGeo = new THREE.PlaneGeometry(2600, 2600, 100, 100);
+const waterGeo = new THREE.PlaneGeometry(2600, 2600, 72, 72);
 waterGeo.rotateX(-Math.PI / 2);
 const water = new THREE.Mesh(waterGeo, new THREE.MeshPhysicalMaterial({
-  color: 0x16495a, metalness: 0.2, roughness: 0.23, clearcoat: 1,
-  clearcoatRoughness: 0.17
+  color: 0x16495a, metalness: 0.28, roughness: 0.19, clearcoat: 1,
+  clearcoatRoughness: 0.1, envMapIntensity: 0.7
 }));
 water.position.y = -0.8; water.receiveShadow = true; scene.add(water);
 const pos = waterGeo.attributes.position;
@@ -41,13 +74,13 @@ function shore(side) {
   const group = new THREE.Group(), x = side * 255;
   const land = new THREE.Mesh(new THREE.BoxGeometry(270, 15, 1900), mat(0x73786d));
   land.position.set(x, -1.5, 0); group.add(land);
-  for (let i = 0; i < 62; i++) {
-    const z = -920 + i * 31 + Math.random() * 18;
+  for (let i = 0; i < 44; i++) {
+    const z = -900 + i * 42 + Math.random() * 20;
     const w = 18 + Math.random() * 26, h = 13 + Math.random() * 48, d = 18 + Math.random() * 26;
-    const building = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(i % 4 ? 0xb5a58d : 0x777d77));
+    const building = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), (i % 4 ? brickFacade : concreteFacade));
     building.position.set(x - side * (25 + Math.random() * 75), h / 2 + 5, z);
     building.castShadow = true; group.add(building);
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(w * 1.06, 1.5, d * 1.06), mat(0x514d47));
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(w * 1.06, 1.5, d * 1.06), tiledRoof);
     roof.position.set(building.position.x, h + 6, z); group.add(roof);
     if (i % 3 === 0) {
       const tree = new THREE.Mesh(new THREE.IcosahedronGeometry(5 + Math.random() * 3, 1), mat(0x536d55));
@@ -60,7 +93,7 @@ shore(-1); shore(1);
 function block(x, z, w, h, d, c = 0xc7b79d) {
   const group = new THREE.Group(), body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c));
   body.position.y = h / 2; body.castShadow = true; group.add(body);
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(w * 1.08, 1.5, d * 1.08), mat(0x514d47));
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(w * 1.08, 1.5, d * 1.08), tiledRoof);
   roof.position.y = h + 0.7; group.add(roof); group.position.set(x, 0, z); scene.add(group);
 }
 block(-190, -115, 48, 25, 24, 0xd6c7ad);
@@ -141,6 +174,41 @@ function ship(x, z, scale, color) {
 }
 const ships = [ship(-65, -250, 1.1, 0xe6e1d4), ship(75, 320, 0.8, 0x344f60),
   ship(-110, 560, 1.5, 0x8b4c3d), ship(120, -720, 0.9, 0xe1dfd4)];
+// Detailed, licensed Poly Haven ships replace two distant traffic blockouts.
+// Procedural ships remain visible if a model fails to load.
+const polyShipRoot = 'https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/dutch_ship_large_01/';
+let detailedShipPromise;
+function loadDetailedShip(group, targetLength, heading = 0) {
+  if (!detailedShipPromise) {
+    detailedShipPromise = fetch(polyShipRoot + 'dutch_ship_large_01_1k.gltf')
+      .then(r => { if (!r.ok) throw new Error('Poly Haven ship download failed'); return r.json(); })
+      .then(data => {
+        data.buffers.forEach(b => { b.uri = 'https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/dutch_ship_large_01/dutch_ship_large_01.bin'; });
+        data.images.forEach(i => { i.uri = 'https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/dutch_ship_large_01/' + i.uri.split('/').pop(); });
+        return gltfLoader.parseAsync(JSON.stringify(data), polyShipRoot);
+      });
+  }
+  detailedShipPromise.then(gltf => {
+    const model = gltf.scene.clone(true);
+    model.updateMatrixWorld(true);
+    let bounds = new THREE.Box3().setFromObject(model);
+    let size = bounds.getSize(new THREE.Vector3());
+    if (size.x > size.z) model.rotation.y = Math.PI / 2;
+    model.updateMatrixWorld(true);
+    bounds = new THREE.Box3().setFromObject(model);
+    size = bounds.getSize(new THREE.Vector3());
+    const center = bounds.getCenter(new THREE.Vector3());
+    const factor = targetLength / Math.max(size.x, size.z);
+    model.scale.setScalar(factor);
+    model.position.set(-center.x * factor, -bounds.min.y * factor, -center.z * factor);
+    model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    group.traverse(o => { if (o.isMesh) { o.geometry?.dispose(); if (Array.isArray(o.material)) o.material.forEach(m => m.dispose()); else o.material?.dispose(); } });
+    group.clear(); group.add(model); group.rotation.y = heading;
+  }).catch(error => console.warn('Using fallback traffic ship; Poly Haven model unavailable.', error));
+}
+loadDetailedShip(ships[0], 62, Math.PI * 0.5);
+loadDetailedShip(ships[2], 48, -Math.PI * 0.35);
+
 const birds = [];
 for (let i = 0; i < 16; i++) {
   const bird = new THREE.Group(), wingMat = new THREE.MeshBasicMaterial({ color: 0xe9e4d8 });
@@ -185,11 +253,12 @@ document.querySelector('#closeMap').onclick = () => document.querySelector('#map
 document.querySelector('#pause').onclick = () => { paused = true; document.querySelector('#pausePanel').classList.add('open'); };
 document.querySelector('#resume').onclick = () => { paused = false; document.querySelector('#pausePanel').classList.remove('open'); };
 
-const clock = new THREE.Clock();
+const clock = new THREE.Timer();
 let speed = 0, heading = 0, rudder = 0, frame = 0;
 function animate() {
   requestAnimationFrame(animate);
-  const dt = Math.min(clock.getDelta(), 0.04), t = clock.elapsedTime;
+  clock.update();
+  const dt = Math.min(clock.getDelta(), 0.04), t = clock.getElapsed();
   if (!paused) {
     const throttle = Math.max(-1, Math.min(1,
       (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) + touch.throttle));
@@ -208,7 +277,7 @@ function animate() {
     boat.position.y = Math.sin(t * 2.2) * 0.12;
 
     // Wave geometry updates every other frame to reduce mobile GPU/CPU load.
-    if (++frame % 2 === 0) {
+    if (++frame % 4 === 0) {
       for (let i = 0; i < pos.count; i++) {
         const x = base[i * 3], z = base[i * 3 + 2];
         pos.array[i * 3 + 1] = base[i * 3 + 1]
