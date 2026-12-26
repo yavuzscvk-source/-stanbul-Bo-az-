@@ -28,6 +28,6 @@ Assets load from their public CDNs. If a model cannot be loaded, procedural vess
 - https://tevy.dev/models/personal-watercraft, https://tevy.dev/models/tugboat, https://tevy.dev/models/car-ferry, https://tevy.dev/models/sailing-yacht and https://tevy.dev/models/rigid-inflatable-boat
 
 ## Geographic building footprints
-- OpenStreetMap contributors — 1,800 simplified building footprints around the central Bosphorus, derived from OSM building geometry and height/level tags.
+- OpenStreetMap contributors — 1,800 simplified building footprints and mapped coastline segments around the central Bosphorus, derived from OSM building geometry, coastline ways and height/level tags.
 - License: Open Database License (ODbL) 1.0. https://www.openstreetmap.org/copyright
 - The dataset is a simplified local-coordinate extract; it is not a survey-grade or navigation chart.
