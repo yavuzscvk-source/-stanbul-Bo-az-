@@ -28,7 +28,34 @@ sun.shadow.camera.left = -300; sun.shadow.camera.right = 300;
 sun.shadow.camera.top = 300; sun.shadow.camera.bottom = -300;
 scene.add(sun);
 const fill = new THREE.DirectionalLight(0x8eb9d0, 0.8);
-fill.position.set(160, 90, 100); scene.add(fill);
+fill.position.set(160, 90, 100); 
+scene.add(fill);
+// Procedural Bosphorus sunset sky: layered horizon haze, soft cloud bands and a warm sun bloom.
+const skyMaterial = new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, fog: false,
+  uniforms: { uTime: { value: 0 } },
+  vertexShader: `varying vec3 vDirection; void main(){ vec4 world=modelMatrix*vec4(position,1.0); vDirection=world.xyz-cameraPosition; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+  fragmentShader: `varying vec3 vDirection; uniform float uTime;
+    void main(){
+      vec3 d=normalize(vDirection);
+      float h=clamp(d.y,0.0,1.0);
+      vec3 horizon=vec3(0.72,0.61,0.46);
+      vec3 zenith=vec3(0.12,0.27,0.37);
+      vec3 sky=mix(horizon,zenith,smoothstep(0.02,0.72,h));
+      float band=sin(d.x*34.0+sin(d.z*13.0+uTime*.012)*2.4)*sin(d.z*25.0-d.x*5.0);
+      float clouds=smoothstep(.48,.78,band)*smoothstep(.03,.34,d.y)*.22;
+      sky=mix(sky,vec3(.83,.79,.70),clouds);
+      vec3 sunDir=normalize(vec3(-.55,.34,-.76));
+      float glow=pow(max(dot(d,sunDir),0.0),22.0)*.34+pow(max(dot(d,sunDir),0.0),240.0)*1.4;
+      sky+=vec3(1.0,.66,.36)*glow;
+      float haze=exp(-abs(d.y)*12.0);
+      sky=mix(sky,vec3(.75,.66,.54),haze*.12);
+      gl_FragColor=vec4(sky,1.0);
+    }`
+});
+const skyDome = new THREE.Mesh(new THREE.SphereGeometry(12000, 40, 24), skyMaterial);
+skyDome.frustumCulled = false; skyDome.renderOrder = -1000; scene.add(skyDome);
+
 const mat = (c, r = 0.8, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
 const textureLoader = new THREE.TextureLoader();
 const gltfLoader = new GLTFLoader();
@@ -364,8 +391,10 @@ function loadDetailedShip(group, targetLength, heading = 0) {
     group.clear(); group.add(model); group.rotation.y = heading;
   }).catch(error => console.warn('Using fallback traffic ship; Poly Haven model unavailable.', error));
 }
-loadDetailedShip(ships[0], 62, Math.PI * 0.5);
-loadDetailedShip(ships[2], 48, -Math.PI * 0.35);
+loadDetailedShip(ships[0], 62, 0);
+loadDetailedShip(ships[2], 48, Math.PI);
+const trafficSpeeds = [7, -4, -6, 5];
+ships.forEach((v,i) => { v.userData.speed = trafficSpeeds[i]; v.rotation.y = trafficSpeeds[i] < 0 ? Math.PI : 0; });
 
 const birds = [];
 for (let i = 0; i < 16; i++) {
@@ -510,6 +539,7 @@ function animate() {
   requestAnimationFrame(animate);
   clock.update();
   const dt = Math.min(clock.getDelta(), 0.04), t = clock.getElapsed();
+  skyDome.position.copy(camera.position); skyMaterial.uniforms.uTime.value = t;
   if (!paused) {
     const throttle = Math.max(-1, Math.min(1,
       (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) + touch.throttle));
@@ -527,7 +557,8 @@ function animate() {
     boat.position.x = THREE.MathUtils.clamp(boat.position.x, -500, 500);
     boat.position.y = Math.sin(t * 2.2) * 0.12;
 
-    // Wave geometry updates every other frame to reduce mobile GPU/CPU load.
+    waterNormal.offset.set(t * 0.0018, t * 0.006);
+    // Wave geometry updates every few frames to reduce mobile GPU/CPU load.
     if (++frame % 4 === 0) {
       for (let i = 0; i < pos.count; i++) {
         const x = base[i * 3], z = base[i * 3 + 2];
@@ -538,7 +569,7 @@ function animate() {
       }
       pos.needsUpdate = true; waterGeo.computeVertexNormals();
     }
-    ships.forEach((shipMesh, i) => { shipMesh.position.z += Math.sin(t * 0.12 + i) * 0.02; });
+    ships.forEach(shipMesh => { shipMesh.position.z += shipMesh.userData.speed * dt; if (shipMesh.position.z > 3500) shipMesh.position.z = -3500; if (shipMesh.position.z < -3500) shipMesh.position.z = 3500; });
     birds.forEach((bird, i) => { bird.position.x += Math.sin(t * 0.3 + i) * 0.05; bird.position.z += Math.cos(t * 0.2 + i) * 0.08; });
   }
 
