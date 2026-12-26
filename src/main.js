@@ -102,8 +102,20 @@ bridge(-450, 0.78); bridge(150, 0.9);
 // Player yacht. Its bow points along local +Z; heading and velocity now use the same axis.
 const boat = new THREE.Group(); scene.add(boat);
 const hullMat = new THREE.MeshPhysicalMaterial({ color: 0xe7e8e3, metalness: 0.35, roughness: 0.22, clearcoat: 1 });
-const hull = new THREE.Mesh(new THREE.CapsuleGeometry(3.2, 13, 8, 20), hullMat);
-hull.scale.set(0.8, 0.55, 1.25); hull.rotation.x = Math.PI / 2; hull.position.y = 1.1; boat.add(hull);
+// Sculpted hull: a pointed bow, wider midsection and tapered stern.
+const hullShape = new THREE.Shape();
+hullShape.moveTo(0, 10.5);
+hullShape.quadraticCurveTo(2.1, 7.2, 2.65, 2.5);
+hullShape.lineTo(2.9, -5.8);
+hullShape.quadraticCurveTo(2.8, -8.8, 0, -9.5);
+hullShape.quadraticCurveTo(-2.8, -8.8, -2.9, -5.8);
+hullShape.lineTo(-2.65, 2.5);
+hullShape.quadraticCurveTo(-2.1, 7.2, 0, 10.5);
+const hullGeometry = new THREE.ExtrudeGeometry(hullShape, { depth: 1.35, bevelEnabled: true, bevelSegments: 3, steps: 1, bevelSize: 0.28, bevelThickness: 0.22, curveSegments: 10 });
+hullGeometry.translate(0, 0, -0.675);
+hullGeometry.rotateX(Math.PI / 2);
+const hull = new THREE.Mesh(hullGeometry, hullMat);
+hull.position.y = 0.95; hull.castShadow = true; hull.receiveShadow = true; boat.add(hull);
 const deck = new THREE.Mesh(new THREE.BoxGeometry(5.5, 1, 12), mat(0xf0e7d7, 0.35));
 deck.position.y = 2.3; boat.add(deck);
 const cabin = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.3, 5.2),
@@ -137,9 +149,9 @@ for (let i = 0; i < 16; i++) {
   bird.add(left, right); bird.position.set((Math.random() - 0.5) * 400, 45 + Math.random() * 65, -800 + Math.random() * 1500);
   scene.add(bird); birds.push(bird);
 }
-const wake = new THREE.Mesh(new THREE.PlaneGeometry(18, 75),
-  new THREE.MeshBasicMaterial({ color: 0xb6d5d8, transparent: true, opacity: 0.15, side: THREE.DoubleSide }));
-wake.rotation.x = -Math.PI / 2; wake.position.y = -0.55; scene.add(wake);
+// The old flat white wake plane sat above the animated water and looked like
+// a white slab following underneath the yacht. Removed until foam is simulated
+// directly on the water surface.
 
 // Keyboard + touch input share one control state.
 const keys = Object.create(null), touch = { throttle: 0, steer: 0 };
@@ -220,8 +232,6 @@ function animate() {
   );
   camera.position.lerp(desired, 1 - Math.pow(0.001, dt));
   camera.lookAt(boat.position.x, boat.position.y + 4, boat.position.z + Math.cos(heading) * 18);
-  wake.position.set(boat.position.x - Math.sin(heading) * 22, -0.55, boat.position.z - Math.cos(heading) * 22);
-  wake.rotation.z = -heading;
   document.querySelector('#speed').textContent = Math.round(Math.abs(speed) * 1.85);
   document.querySelector('#gear').textContent = speed > 0.5 ? 'İLERİ' : speed < -0.5 ? 'GERİ' : 'BOŞ';
   const z = boat.position.z;
