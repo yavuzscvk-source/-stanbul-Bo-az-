@@ -387,7 +387,7 @@ const boatCatalog = {
   tug: { name: 'Harbour Tug', url: 'tugboat', desktop: 'lod1.glb', mobile: 'lod2.glb', length: 25, maxSpeed: 14, turn: 0.32, price: 4500 }
 };
 let playerBoatLoad = 0;
-function loadPlayerBoat(id) {
+function loadPlayerBoat(id, onReady = null) {
   const spec = boatCatalog[id] || boatCatalog.speedboat, token = ++playerBoatLoad;
   const lod = matchMedia('(max-width: 700px)').matches ? spec.mobile : spec.desktop;
   const url = 'https://tevy.dev/models/' + spec.url + '/v1/' + lod;
@@ -416,7 +416,8 @@ function loadPlayerBoat(id) {
     });
     boat.clear(); boat.add(model);
     console.info('CC0 boat model loaded:', spec.name);
-  }, undefined, error => console.warn('Keeping previous boat model; load failed:', spec.name, error));
+    if(onReady)onReady();
+  }, undefined, error => { console.warn('Keeping previous boat model; load failed:', spec.name, error); if(onReady)onReady(); });
 }
 
 const roof = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.35, 5.7), mat(0xf2eee5, 0.25));
@@ -469,11 +470,10 @@ function loadDetailedShip(group, targetLength, heading = 0) {
     model.position.set(-center.x * factor, -bounds.min.y * factor, -center.z * factor);
     model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     group.traverse(o => { if (o.isMesh) { o.geometry?.dispose(); if (Array.isArray(o.material)) o.material.forEach(m => m.dispose()); else o.material?.dispose(); } });
-    group.clear(); group.add(model); group.rotation.y = heading;
+    group.clear(); group.add(model); group.rotation.y = heading; console.info('Poly Haven sailing ship loaded');
   }).catch(error => console.warn('Using fallback traffic ship; Poly Haven model unavailable.', error));
 }
-loadDetailedShip(ships[1], 62, 0);
-loadDetailedShip(ships[3], 48, Math.PI);
+
 function loadTrafficModel(group, slug, length, heading = 0, desktopLod = 'lod1.glb', mobileLod = 'lod2.glb') {
   const lod = matchMedia('(max-width: 700px)').matches ? mobileLod : desktopLod;
   gltfLoader.load('https://tevy.dev/models/' + slug + '/v1/' + lod, gltf => {
@@ -486,13 +486,17 @@ function loadTrafficModel(group, slug, length, heading = 0, desktopLod = 'lod1.g
     model.position.set(-center.x * factor, -bounds.min.y * factor, -center.z * factor);
     model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     group.traverse(o => { if (o.isMesh) { o.geometry?.dispose(); const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{m?.map?.dispose();m?.normalMap?.dispose();m?.roughnessMap?.dispose();m?.dispose();}); } });
-    group.clear(); group.add(model); group.rotation.y = heading;
+    group.clear(); group.add(model); group.rotation.y = heading; console.info('Traffic vessel loaded:',slug);
   }, undefined, error => console.warn('Traffic vessel fallback active:', slug, error));
 }
-loadTrafficModel(ships[0], 'car-ferry', 82, 0, 'lod1.glb', 'lod2.glb');
-loadTrafficModel(ships[2], 'sailing-yacht', 16, Math.PI, 'lod0.glb', 'lod1.glb');
-loadTrafficModel(ships[4], 'tugboat', 25, 0, 'lod1.glb', 'lod2.glb');
-loadTrafficModel(ships[5], 'rigid-inflatable-boat', 10, Math.PI, 'lod1.glb', 'lod2.glb');
+function startTrafficModels() {
+  loadDetailedShip(ships[1], 62, 0);
+  loadDetailedShip(ships[3], 48, Math.PI);
+  loadTrafficModel(ships[0], 'car-ferry', 82, 0, 'lod1.glb', 'lod2.glb');
+  loadTrafficModel(ships[2], 'sailing-yacht', 16, Math.PI, 'lod0.glb', 'lod1.glb');
+  loadTrafficModel(ships[4], 'tugboat', 25, 0, 'lod1.glb', 'lod2.glb');
+  loadTrafficModel(ships[5], 'rigid-inflatable-boat', 10, Math.PI, 'lod1.glb', 'lod2.glb');
+}
 const trafficSpeeds = [5, -4, -6, 5, 3, -7];
 ships.forEach((v,i) => { v.userData.speed = trafficSpeeds[i]; v.rotation.y = trafficSpeeds[i] < 0 ? Math.PI : 0; });
 
@@ -574,7 +578,7 @@ const completedMissions = new Set(saved.completedMissions || []);
 const ownedBoats = new Set(saved.ownedBoats || ['speedboat']);
 ownedBoats.add('speedboat');
 let activeBoatId = ownedBoats.has(saved.activeBoatId) ? saved.activeBoatId : 'speedboat';
-loadPlayerBoat(activeBoatId);
+loadPlayerBoat(activeBoatId, startTrafficModels);
 const missions = {
   tower: { title: 'KIZ KULESİNE ULAŞ', target: new THREE.Vector3(-500, 0, -2800), reward: 300, radius: 48 },
   bridge: { title: 'KÖPRÜ ALTINDAN GEÇ', target: new THREE.Vector3(0, 0, -450), reward: 450, radius: 62 }
