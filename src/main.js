@@ -113,11 +113,10 @@ for (let y = 0; y < rippleSize; y++) for (let x = 0; x < rippleSize; x++) {
 const waterNormal = new THREE.DataTexture(rippleData, rippleSize, rippleSize, THREE.RGBAFormat);
 waterNormal.wrapS = waterNormal.wrapT = THREE.RepeatWrapping;
 waterNormal.repeat.set(14, 85); waterNormal.needsUpdate = true;
-const water = new THREE.Mesh(waterGeo, new THREE.MeshPhysicalMaterial({
-  color: 0x16495a, metalness: 0.24, roughness: 0.13, clearcoat: 1,
-  clearcoatRoughness: 0.08, envMapIntensity: 0.85, normalMap: waterNormal,
-  normalScale: new THREE.Vector2(mobileQuality ? 0.14 : 0.22, mobileQuality ? 0.14 : 0.22)
-}));
+const waterMaterial = mobileQuality
+  ? new THREE.MeshStandardMaterial({ color:0x16495a, metalness:.12, roughness:.24, envMapIntensity:.32, normalMap:waterNormal, normalScale:new THREE.Vector2(.12,.12) })
+  : new THREE.MeshPhysicalMaterial({ color:0x16495a, metalness:.24, roughness:.13, clearcoat:1, clearcoatRoughness:.08, envMapIntensity:.85, normalMap:waterNormal, normalScale:new THREE.Vector2(.22,.22) });
+const water = new THREE.Mesh(waterGeo, waterMaterial);
 water.position.y = -0.8; water.receiveShadow = true; scene.add(water);
 const pos = waterGeo.attributes.position;
 const base = Float32Array.from(pos.array);
