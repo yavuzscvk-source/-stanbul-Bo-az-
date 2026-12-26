@@ -20,8 +20,11 @@ Assets load from their public CDNs. If a model cannot be loaded, procedural vess
 
 ## Player vessel
 - Speedboat LOD0 (desktop) / LOD1 (mobile) — Tevy, CC0 1.0.
+- Personal Watercraft LOD0/LOD1 — Tevy, CC0 1.0.
+- Harbour Tug LOD1/LOD2 — Tevy, CC0 1.0.
 - Source: https://tevy.dev/models/speedboat
 - Pinned model files: https://tevy.dev/models/speedboat/v1/lod0.glb and https://tevy.dev/models/speedboat/v1/lod1.glb
+- https://tevy.dev/models/personal-watercraft and https://tevy.dev/models/tugboat
 
 ## Geographic building footprints
 - OpenStreetMap contributors — 1,800 simplified building footprints around the central Bosphorus, derived from OSM building geometry and height/level tags.
