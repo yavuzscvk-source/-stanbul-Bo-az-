@@ -1,9 +1,41 @@
 <!doctype html>
-<html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#071522"><title>İstanbul Bosphorus — Open World</title></head>
-<body><div id="app"><div id="loading"><div class="ring"></div><b>ISTANBUL BOSPHORUS</b><small>BOĞAZ YÜKLENİYOR</small></div><canvas id="game"></canvas><div class="shade"></div>
-<header><div class="brand"><strong>İB</strong><span>ISTANBUL<small>BOSPHORUS EXPERIENCE</small></span></div><div class="live">● CANLI DÜNYA　|　<span id="time"></span></div><button id="pause">Ⅱ</button></header>
-<section class="intro"><small>✦ SERBEST SEYİR　/　BÖLÜM 01</small><h1>Boğaz'ın<br><i>çağrısı.</i></h1><p>İki kıta arasında kendi rotanı çiz.</p><label>⌖　İSTANBUL BOĞAZI　 •　 GÜN BATIMI</label></section>
-<footer><div><small>HIZ / GPS</small><b><span id="speed">0</span> <sup>KM/H</sup></b></div><div class="keys">W A S D　 HAREKET ET　 ·　 FARE　 KAMERA</div><div class="loc"><small>KONUM</small><b id="location">ORTAKÖY AÇIKLARI</b></div></footer>
-<nav><button id="camera">◉<small>KAMERA</small></button><button id="map">⌖<small>HARİTA</small></button></nav>
-<div id="mapPanel"><button id="closeMap">×</button><b>BOĞAZ HARİTASI</b><p>KUZEY　—　RUMELİ HİSARI</p><div class="mapline">15 TEMMUZ KÖPRÜSÜ<br><br>ORTAKÖY<br><br>KIZ KULESİ</div><p>GÜNEY　—　MARMARA</p></div>
-<div id="pausePanel"><div><small>SEYİR DURDURULDU</small><h2>Bir nefes al.</h2><button id="resume">SEYRİ SÜRDÜR →</button></div></div></div><script type="module" src="/src/main.js"></script></body></html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#071522">
+  <meta name="description" content="İstanbul Boğazı'nda açık dünya tekne sürüş deneyimi.">
+  <title>İstanbul Bosphorus — Open World</title>
+</head>
+<body>
+<div id="app">
+  <div id="loading"><div class="ring"></div><b>ISTANBUL BOSPHORUS</b><small>BOĞAZ YÜKLENİYOR</small></div>
+  <canvas id="game"></canvas><div class="shade"></div>
+  <header>
+    <div class="brand"><strong>İB</strong><span>ISTANBUL<small>BOSPHORUS EXPERIENCE</small></span></div>
+    <div class="live">● CANLI DÜNYA　|　<span id="time"></span></div>
+    <button id="pause" aria-label="Oyunu duraklat">Ⅱ</button>
+  </header>
+  <section class="intro"><small>✦ SERBEST SEYİR　/　BÖLÜM 01</small><h1>Boğaz'ın<br><i>çağrısı.</i></h1><p>İki kıta arasında kendi rotanı çiz.</p><label>⌖　İSTANBUL BOĞAZI　 •　 GÜN BATIMI</label></section>
+  <footer>
+    <div><small>HIZ / GPS</small><b><span id="speed">0</span> <sup>KM/H</sup></b><small class="gear">VİTES: <span id="gear">BOŞ</span></small></div>
+    <div class="keys">W / ↑　GAZ　 S / ↓　GERİ　 A D / ← →　DÜMEN</div>
+    <div class="loc"><small>KONUM</small><b id="location">ORTAKÖY AÇIKLARI</b></div>
+  </footer>
+  <nav><button id="camera">◉<small>KAMERA</small></button><button id="map">⌖<small>HARİTA</small></button></nav>
+  <div class="touch-controls" aria-label="Tekne sürüş kontrolleri">
+    <div class="steering">
+      <button data-control="steer" data-value="1" aria-label="Sola dön">◀</button>
+      <button data-control="steer" data-value="-1" aria-label="Sağa dön">▶</button>
+    </div>
+    <div class="throttle">
+      <button data-control="throttle" data-value="1" aria-label="İleri git">▲<small>GAZ</small></button>
+      <button data-control="throttle" data-value="-1" aria-label="Geri git">▼<small>GERİ</small></button>
+    </div>
+  </div>
+  <div id="mapPanel"><button id="closeMap" aria-label="Haritayı kapat">×</button><b>BOĞAZ HARİTASI</b><p>KUZEY　—　RUMELİ HİSARI</p><div class="mapline">15 TEMMUZ KÖPRÜSÜ<br><br>ORTAKÖY<br><br>KIZ KULESİ</div><p>GÜNEY　—　MARMARA</p></div>
+  <div id="pausePanel"><div><small>SEYİR DURDURULDU</small><h2>Bir nefes al.</h2><button id="resume">SEYRİ SÜRDÜR →</button></div></div>
+</div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
