@@ -16,4 +16,14 @@ The bundled scene uses assets from Poly Haven, distributed under CC0 1.0 Univers
 License: https://polyhaven.com/license
 API/CDN terms: https://polyhaven.com/our-api
 
-Assets load from Poly Haven's public CDN. If the CDN is unavailable, procedural vessels and base materials remain as fallbacks.
+Assets load from their public CDNs. If a model cannot be loaded, procedural vessels remain as fallbacks.
+
+## Player vessel
+- Speedboat LOD0 (desktop) / LOD1 (mobile) — Tevy, CC0 1.0.
+- Source: https://tevy.dev/models/speedboat
+- Pinned model files: https://tevy.dev/models/speedboat/v1/lod0.glb and https://tevy.dev/models/speedboat/v1/lod1.glb
+
+## Geographic building footprints
+- OpenStreetMap contributors — 1,800 simplified building footprints around the central Bosphorus, derived from OSM building geometry and height/level tags.
+- License: Open Database License (ODbL) 1.0. https://www.openstreetmap.org/copyright
+- The dataset is a simplified local-coordinate extract; it is not a survey-grade or navigation chart.
