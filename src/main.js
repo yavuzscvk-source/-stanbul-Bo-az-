@@ -17,8 +17,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.12;
-scene.add(new THREE.HemisphereLight(0xcce5e6, 0x293d45, 1.65));
-const sun = new THREE.DirectionalLight(0xffd4a0, 3);
+scene.add(new THREE.HemisphereLight(0xcce5e6, 0x293d45, 1.65));const sun = new THREE.DirectionalLight(0xffd4a0, 3);
 sun.position.set(-180, 260, -80);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
@@ -37,8 +36,7 @@ function configurePbr(material, urls, repeatX = 2, repeatY = 2) {
   normal.wrapS = normal.wrapT = THREE.RepeatWrapping; normal.repeat.set(repeatX, repeatY);
   const rough = textureLoader.load(urls[2]);
   rough.wrapS = rough.wrapT = THREE.RepeatWrapping; rough.repeat.set(repeatX, repeatY);
-  material.map = color; material.normalMap = normal; material.normalScale.set(0.55, 0.55);
-  material.roughnessMap = rough; material.roughness = 0.9; material.needsUpdate = true;
+  material.map = color; material.normalMap = normal; material.normalScale.set(0.55, 0.55);  material.roughnessMap = rough; material.roughness = 0.9; material.needsUpdate = true;
 }
 const brickFacade = mat(0xc2ad91, 0.92), concreteFacade = mat(0xb8b4a9, 0.95), tiledRoof = mat(0x8d5140, 0.88);
 configurePbr(brickFacade, [
@@ -59,7 +57,6 @@ new HDRLoader().load('https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/belfa
   scene.environmentIntensity = 0.42;
 });
 
-
 // Water surface: reduced tessellation keeps mobile browsers responsive.
 const waterGeo = new THREE.PlaneGeometry(2600, 2600, 72, 72);
 waterGeo.rotateX(-Math.PI / 2);
@@ -77,8 +74,7 @@ function shore(side) {
   for (let i = 0; i < 44; i++) {
     const z = -900 + i * 42 + Math.random() * 20;
     const w = 18 + Math.random() * 26, h = 13 + Math.random() * 48, d = 18 + Math.random() * 26;
-    const building = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), (i % 4 ? brickFacade : concreteFacade));
-    building.position.set(x - side * (25 + Math.random() * 75), h / 2 + 5, z);
+    const building = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), (i % 4 ? brickFacade : concreteFacade));    building.position.set(x - side * (25 + Math.random() * 75), h / 2 + 5, z);
     building.castShadow = true; group.add(building);
     const roof = new THREE.Mesh(new THREE.BoxGeometry(w * 1.06, 1.5, d * 1.06), tiledRoof);
     roof.position.set(building.position.x, h + 6, z); group.add(roof);
@@ -97,21 +93,26 @@ function block(x, z, w, h, d, c = 0xc7b79d) {
   roof.position.y = h + 0.7; group.add(roof); group.position.set(x, 0, z); scene.add(group);
 }
 block(-190, -115, 48, 25, 24, 0xd6c7ad);
-block(205, -330, 75, 44, 38); block(212, -300, 50, 24, 32);
-block(-205, 360, 68, 52, 42, 0xbda98e);
+block(205, -330, 75, 44, 38); block(212, -300, 50, 24, 32);block(-205, 360, 68, 52, 42, 0xbda98e);
 const island = new THREE.Mesh(new THREE.CylinderGeometry(13, 17, 4, 32), mat(0x766e5d));
 island.position.set(4, -0.5, 690); scene.add(island);
 const tower = new THREE.Mesh(new THREE.CylinderGeometry(5, 7, 22, 16), mat(0xd8c6a4));
 tower.position.set(4, 12, 690); scene.add(tower);
 const cap = new THREE.Mesh(new THREE.ConeGeometry(6, 9, 16), mat(0x4d514d));
 cap.position.set(4, 27, 690); scene.add(cap);
+const missionMarker = new THREE.Group();
+const markerRing = new THREE.Mesh(new THREE.TorusGeometry(22, 1.25, 8, 48), new THREE.MeshBasicMaterial({ color: 0xffd18a, transparent: true, opacity: 0.88 }));
+markerRing.rotation.x = Math.PI / 2; markerRing.position.y = 1; missionMarker.add(markerRing);
+const markerBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 38, 12), new THREE.MeshBasicMaterial({ color: 0xffd18a, transparent: true, opacity: 0.18 }));
+markerBeam.position.y = 20; missionMarker.add(markerBeam);
+missionMarker.position.set(4, 0, 690); missionMarker.visible = false; scene.add(missionMarker);
+
 function bridge(z, scale = 1) {
   const group = new THREE.Group(), steel = mat(0x777f82, 0.45, 0.55);
   const deck = new THREE.Mesh(new THREE.BoxGeometry(510 * scale, 3 * scale, 12 * scale), steel);
   deck.position.y = 53 * scale; group.add(deck);
   for (const x of [-205, 205]) {
-    const tower = new THREE.Mesh(new THREE.BoxGeometry(7 * scale, 105 * scale, 8 * scale), steel);
-    tower.position.set(x * scale, 53 * scale, 0); group.add(tower);
+    const tower = new THREE.Mesh(new THREE.BoxGeometry(7 * scale, 105 * scale, 8 * scale), steel);    tower.position.set(x * scale, 53 * scale, 0); group.add(tower);
   }
   for (const side of [-1, 1]) {
     const points = [];
@@ -131,7 +132,6 @@ function bridge(z, scale = 1) {
   group.position.z = z; scene.add(group);
 }
 bridge(-450, 0.78); bridge(150, 0.9);
-
 // Player yacht. Its bow points along local +Z; heading and velocity now use the same axis.
 const boat = new THREE.Group(); scene.add(boat);
 const hullMat = new THREE.MeshPhysicalMaterial({ color: 0xe7e8e3, metalness: 0.35, roughness: 0.22, clearcoat: 1 });
@@ -150,8 +150,7 @@ hullGeometry.rotateX(Math.PI / 2);
 const hull = new THREE.Mesh(hullGeometry, hullMat);
 hull.position.y = 0.95; hull.castShadow = true; hull.receiveShadow = true; boat.add(hull);
 const deck = new THREE.Mesh(new THREE.BoxGeometry(5.5, 1, 12), mat(0xf0e7d7, 0.35));
-deck.position.y = 2.3; boat.add(deck);
-const cabin = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.3, 5.2),
+deck.position.y = 2.3; boat.add(deck);const cabin = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.3, 5.2),
   new THREE.MeshPhysicalMaterial({ color: 0x29434d, metalness: 0.5, roughness: 0.15, transparent: true, opacity: 0.9 }));
 cabin.position.set(0, 3.7, -1); boat.add(cabin);
 const roof = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.35, 5.7), mat(0xf2eee5, 0.25));
@@ -170,8 +169,7 @@ function ship(x, z, scale, color) {
   cabin.position.set(0, 10 * scale, -10 * scale); group.add(cabin);
   const stack = new THREE.Mesh(new THREE.CylinderGeometry(1.4 * scale, 1.8 * scale, 8 * scale, 8), mat(0xc65e3f));
   stack.position.set(0, 19 * scale, -10 * scale); group.add(stack);
-  group.position.set(x, 0, z); scene.add(group); return group;
-}
+  group.position.set(x, 0, z); scene.add(group); return group;}
 const ships = [ship(-65, -250, 1.1, 0xe6e1d4), ship(75, 320, 0.8, 0x344f60),
   ship(-110, 560, 1.5, 0x8b4c3d), ship(120, -720, 0.9, 0xe1dfd4)];
 // Detailed, licensed Poly Haven ships replace two distant traffic blockouts.
@@ -190,8 +188,7 @@ function loadDetailedShip(group, targetLength, heading = 0) {
   }
   detailedShipPromise.then(gltf => {
     const model = gltf.scene.clone(true);
-    model.updateMatrixWorld(true);
-    let bounds = new THREE.Box3().setFromObject(model);
+    model.updateMatrixWorld(true);    let bounds = new THREE.Box3().setFromObject(model);
     let size = bounds.getSize(new THREE.Vector3());
     if (size.x > size.z) model.rotation.y = Math.PI / 2;
     model.updateMatrixWorld(true);
@@ -210,8 +207,7 @@ loadDetailedShip(ships[0], 62, Math.PI * 0.5);
 loadDetailedShip(ships[2], 48, -Math.PI * 0.35);
 
 const birds = [];
-for (let i = 0; i < 16; i++) {
-  const bird = new THREE.Group(), wingMat = new THREE.MeshBasicMaterial({ color: 0xe9e4d8 });
+for (let i = 0; i < 16; i++) {  const bird = new THREE.Group(), wingMat = new THREE.MeshBasicMaterial({ color: 0xe9e4d8 });
   const left = new THREE.Mesh(new THREE.ConeGeometry(0.35, 3, 4), wingMat), right = left.clone();
   left.rotation.z = 1; right.rotation.z = -1; left.position.x = -1; right.position.x = 1;
   bird.add(left, right); bird.position.set((Math.random() - 0.5) * 400, 45 + Math.random() * 65, -800 + Math.random() * 1500);
@@ -230,8 +226,7 @@ addEventListener('keydown', event => {
 });
 addEventListener('keyup', event => { keys[event.key.toLowerCase()] = false; });
 addEventListener('blur', () => { for (const key in keys) keys[key] = false; touch.throttle = 0; touch.steer = 0; });
-document.querySelectorAll('[data-control]').forEach(button => {
-  const control = button.dataset.control;
+document.querySelectorAll('[data-control]').forEach(button => {  const control = button.dataset.control;
   const press = event => { event.preventDefault(); button.setPointerCapture?.(event.pointerId); touch[control] = Number(button.dataset.value); button.classList.add('pressed'); };
   const release = event => { event.preventDefault(); touch[control] = 0; button.classList.remove('pressed'); };
   button.addEventListener('pointerdown', press);
@@ -250,9 +245,53 @@ addEventListener('pointermove', event => {
 document.querySelector('#camera').onclick = () => cameraMode = (cameraMode + 1) % 3;
 document.querySelector('#map').onclick = () => document.querySelector('#mapPanel').classList.add('open');
 document.querySelector('#closeMap').onclick = () => document.querySelector('#mapPanel').classList.remove('open');
-document.querySelector('#pause').onclick = () => { paused = true; document.querySelector('#pausePanel').classList.add('open'); };
-document.querySelector('#resume').onclick = () => { paused = false; document.querySelector('#pausePanel').classList.remove('open'); };
+document.querySelector('#pause').onclick = () => { paused = true; document.querySelector('#pausePanel').classList.add('open'); };document.querySelector('#resume').onclick = () => { paused = false; document.querySelector('#pausePanel').classList.remove('open'); };
 
+const SAVE_KEY = 'istanbul-bosphorus-save-v1';
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') || {}; } catch {}
+let credits = Math.max(0, Number(saved.credits ?? 750));
+let engineLevel = Math.min(3, Math.max(0, Number(saved.engineLevel ?? 0)));
+const completedMissions = new Set(saved.completedMissions || []);
+const missions = {
+  tower: { title: 'KIZ KULESİNE ULAŞ', target: new THREE.Vector3(4, 0, 690), reward: 300, radius: 48 },
+  bridge: { title: 'KÖPRÜ ALTINDAN GEÇ', target: new THREE.Vector3(0, 0, -450), reward: 450, radius: 62 }
+};
+let activeMission = null;
+function saveGame() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ credits, engineLevel, completedMissions: [...completedMissions] })); } catch {}
+}
+function refreshGameUi() {
+  document.querySelector('#credits').textContent = credits.toLocaleString('tr-TR');
+  document.querySelector('#engineLevel').textContent = (engineLevel + 1) + ' / 4';
+  document.querySelector('#engineSpeed').textContent = Math.round((28 + engineLevel * 5) * 1.85) + ' km/sa';  const buy = document.querySelector('#buyEngine');
+  buy.disabled = engineLevel >= 3 || credits < 500;
+  buy.textContent = engineLevel >= 3 ? 'MAKSİMUM SEVİYE' : 'MOTORU YÜKSELT · ₺500';
+  document.querySelector('#missionHud').textContent = activeMission ? activeMission.title : 'SERBEST SEYİR';
+  document.querySelector('#startTowerMission').disabled = completedMissions.has('tower');
+  document.querySelector('#startBridgeMission').disabled = completedMissions.has('bridge');
+}
+function startMission(id) {
+  if (completedMissions.has(id)) return;
+  activeMission = { id, ...missions[id] };
+  missionMarker.position.copy(activeMission.target); missionMarker.visible = true;
+  document.querySelector('#missionStatus').textContent = 'HEDEF: ' + activeMission.title;
+  document.querySelector('#missionPanel').classList.remove('open'); refreshGameUi();
+}
+function finishMission() {
+  if (!activeMission) return;
+  const { id, title, reward } = activeMission;
+  completedMissions.add(id); credits += reward; activeMission = null; missionMarker.visible = false;
+  document.querySelector('#missionStatus').textContent = title + ' TAMAMLANDI · ₺' + reward + ' KAZANDIN!';
+  saveGame(); refreshGameUi();}
+document.querySelector('#missions').onclick = () => { document.querySelector('#garagePanel').classList.remove('open'); document.querySelector('#missionPanel').classList.toggle('open'); };
+document.querySelector('#garage').onclick = () => { document.querySelector('#missionPanel').classList.remove('open'); document.querySelector('#garagePanel').classList.toggle('open'); };
+document.querySelector('#closeMissions').onclick = () => document.querySelector('#missionPanel').classList.remove('open');
+document.querySelector('#closeGarage').onclick = () => document.querySelector('#garagePanel').classList.remove('open');
+document.querySelector('#startTowerMission').onclick = () => startMission('tower');
+document.querySelector('#startBridgeMission').onclick = () => startMission('bridge');
+document.querySelector('#buyEngine').onclick = () => { if (engineLevel < 3 && credits >= 500) { credits -= 500; engineLevel++; saveGame(); refreshGameUi(); } };
+refreshGameUi();
 const clock = new THREE.Timer();
 let speed = 0, heading = 0, rudder = 0, frame = 0;
 function animate() {
@@ -263,8 +302,7 @@ function animate() {
     const throttle = Math.max(-1, Math.min(1,
       (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) + touch.throttle));
     const steerInput = Math.max(-1, Math.min(1,
-      (keys.a || keys.arrowleft ? 1 : 0) - (keys.d || keys.arrowright ? 1 : 0) + touch.steer));
-    const targetSpeed = throttle > 0 ? 28 * throttle : throttle < 0 ? 10 * throttle : 0;
+      (keys.a || keys.arrowleft ? 1 : 0) - (keys.d || keys.arrowright ? 1 : 0) + touch.steer));    const targetSpeed = throttle > 0 ? (28 + engineLevel * 5) * throttle : throttle < 0 ? 10 * throttle : 0;
     speed = THREE.MathUtils.damp(speed, targetSpeed, throttle === 0 ? 0.75 : 1.35, dt);
     rudder = THREE.MathUtils.damp(rudder, steerInput, 5, dt);
     // Reverse steering is intentionally weaker; at zero speed the boat does not spin in place.
@@ -283,22 +321,26 @@ function animate() {
         pos.array[i * 3 + 1] = base[i * 3 + 1]
           + Math.sin(x * 0.035 + t * 1.3) * 0.24
           + Math.cos(z * 0.027 + t) * 0.2
-          + Math.sin((x + z) * 0.018 + t * 0.7) * 0.15;
-      }
+          + Math.sin((x + z) * 0.018 + t * 0.7) * 0.15;      }
       pos.needsUpdate = true; waterGeo.computeVertexNormals();
     }
     ships.forEach((shipMesh, i) => { shipMesh.position.z += Math.sin(t * 0.12 + i) * 0.02; });
     birds.forEach((bird, i) => { bird.position.x += Math.sin(t * 0.3 + i) * 0.05; bird.position.z += Math.cos(t * 0.2 + i) * 0.08; });
   }
 
+  if (activeMission) {
+    const remaining = boat.position.distanceTo(activeMission.target);
+    document.querySelector('#missionStatus').textContent = 'HEDEFE KALAN: ' + Math.round(remaining) + ' m';
+    missionMarker.rotation.y += dt * 0.45;
+    if (remaining <= activeMission.radius) finishMission();
+  }
   const distance = cameraMode === 2 ? 12 : cameraMode === 1 ? 55 : 34;
   const height = cameraMode === 2 ? 5 : cameraMode === 1 ? 24 : 13;
   const angle = heading + orbit;
   const desired = new THREE.Vector3(
     boat.position.x - Math.sin(angle) * distance,
     boat.position.y + height,
-    boat.position.z - Math.cos(angle) * distance
-  );
+    boat.position.z - Math.cos(angle) * distance  );
   camera.position.lerp(desired, 1 - Math.pow(0.001, dt));
   camera.lookAt(boat.position.x, boat.position.y + 4, boat.position.z + Math.cos(heading) * 18);
   document.querySelector('#speed').textContent = Math.round(Math.abs(speed) * 1.85);
