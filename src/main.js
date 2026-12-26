@@ -298,6 +298,15 @@ function loadPlayerBoat(id) {
     model.scale.setScalar(factor);
     model.position.set(-center.x * factor, -bounds.min.y * factor + 0.15, -center.z * factor);
     model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    boat.traverse(o => {
+      if (!o.isMesh) return;
+      o.geometry?.dispose();
+      const materials = Array.isArray(o.material) ? o.material : [o.material];
+      materials.forEach(m => {
+        for (const key of ['map','normalMap','roughnessMap','metalnessMap','emissiveMap','aoMap','alphaMap']) m?.[key]?.dispose();
+        m?.dispose();
+      });
+    });
     boat.clear(); boat.add(model);
     console.info('CC0 boat model loaded:', spec.name);
   }, undefined, error => console.warn('Keeping previous boat model; load failed:', spec.name, error));
@@ -533,7 +542,9 @@ function animate() {
     birds.forEach((bird, i) => { bird.position.x += Math.sin(t * 0.3 + i) * 0.05; bird.position.z += Math.cos(t * 0.2 + i) * 0.08; });
   }
 
+  if (activeRace && paused) activeRace.startedAt += dt;
   if (activeRace && !paused) {
+    missionMarker.rotation.y += dt * 0.7;
     const elapsed = t - activeRace.startedAt;
     const remainingTime = Math.max(0, Math.ceil(activeRace.limit - elapsed));
     const checkpoint = activeRace.checkpoints[activeRace.index];
