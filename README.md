@@ -1,37 +1,36 @@
-# İstanbul Bosphorus — Open World
-Browser-based 3D maritime exploration project built with Three.js and Vite. Desktop and mobile controls are supported.
+# İstanbul Boğazı — Immersive 3D
 
-## Run
-`npm install` then `npm run dev`. Production build: `npm run build`.
+A browser-based, real-time 3D Bosphorus environment built with Three.js and Vite. The focus is now architectural and environmental exploration rather than boat-game progression.
 
-## Controls
-- W / Arrow Up: accelerate
-- S / Arrow Down: reverse
-- A,D / Arrow Left,Right: steer
-- Mobile: hold the on-screen throttle/reverse and steering controls
-- Drag with mouse: orbit camera
-- Camera: cycle follow distance; Map: schematic map; Pause: pause simulation
+## Experience
 
-## Current build
-- Added 1,800 real OpenStreetMap building footprints and mapped coastline segments along both Bosphorus shores, with instanced facades, roof materials and window details.
-- Added recognizable 3D landmark silhouettes for Ortaköy Mosque, Dolmabahçe Palace, Maiden’s Tower and Rumeli Fortress.
-- Added a CC0 player fleet: sport speedboat, personal watercraft and harbour tug, with lighter LODs on mobile.
-- Added Poly Haven PBR materials, animated ferry/tug/sailing traffic, a procedural sunset sky and adaptive 1K/2K HDR environment lighting.
-- Added a live schematic map, water ripples, boat roll/pitch response and synthesized engine audio with a mute control.
-- Added 1K brick, concrete, and roof tile PBR materials plus procedural micro-ripples in the water.
-- Reduced the shoreline building count and water mesh workload for better browser performance.
-- Removed the floating flat white wake plane that appeared to follow under the player boat.
-- Added waypoint missions, a timed three-checkpoint sprint race, rewards, a currency balance, engine upgrades, purchasable boats and browser-local save data.
-- Added asset/license credits in ASSET_CREDITS.md.
+- Free-flight camera with mouse-look / pointer lock.
+- Desktop movement: W/A/S/D or arrow keys; E / Space to rise; Q / C to descend; Shift to move faster; Alt for slow movement.
+- Mobile: drag the scene to look around and use the on-screen directional and altitude controls.
+- Real-time reflective water using the Three.js Water shader, animated normal maps and multi-directional wave components.
+- Procedural directional Bosphorus current, long swells, cross-chop and wind-driven surface detail.
+- Live controls for current strength, wave height and wind effect.
+- 1,800 OpenStreetMap building footprints, 16 mapped shoreline segments and recognizable Bosphorus landmarks.
+- Poly Haven PBR materials, HDR environment lighting, detailed sailing vessels and moving harbour traffic.
+- Ambient sea-and-bird soundscape, ferry-at-berth ambience, separate gull calls and a ship horn. Sound starts only after user interaction, as required by browser autoplay policies.
 
-## Previous fixes
-- Corrected the yacht heading: the bow and movement vector now point in the same direction.
-- Added mobile touch driving controls and keyboard arrow-key support.
-- Added forward/reverse gear indicator and improved low-speed steering.
-- Reduced water mesh workload and limited device pixel ratio for smoother mobile rendering.
+## Run locally
 
-## Roadmap
-Accurate shoreline and terrain contours, high-detail bespoke landmark models, more boat types, expanded mission chains, and broader device QA remain on the roadmap. This remains an evolving playable build, not a finished photorealistic simulator.
+```bash
+npm install
+npm run dev
+```
+
+## Build
+
+```bash
+npm run build
+```
+
+## Important simulation notes
+
+The scene is an artistic real-time 3D environment, not a navigation chart or a calibrated hydrodynamic model. The current and wave controls alter a procedural surface simulation; they do not represent measured live Bosphorus current, tide or weather data. Mobile devices use lower reflection and rendering settings to preserve responsiveness.
 
 ## Asset licenses
-All third-party assets are CC0 and are documented in ASSET_CREDITS.md.
+
+See [ASSET_CREDITS.md](./ASSET_CREDITS.md) for third-party models, textures, geographic data and sound sources.
