@@ -268,7 +268,15 @@ function addDolmabahce(x,z){
  const stone=mat(0xe0d4bd,.82),roof=mat(0x5c5550,.8),glass=mat(0x263d4b,.22,.2);
  put(new THREE.BoxGeometry(176,20,34),stone,x,10,z);put(new THREE.BoxGeometry(62,31,42),stone,x,15.5,z);
  put(new THREE.BoxGeometry(184,2.2,40),roof,x,21.2,z);put(new THREE.BoxGeometry(68,2.2,48),roof,x,32,z);
- for(let i=-15;i<=15;i++){put(new THREE.CylinderGeometry(.65,.85,13,10),stone,x+i*5.2,6.5,z+18);for(const y of [7,15,25])put(new THREE.BoxGeometry(2.5,4,.25),glass,x+i*5.2,y,z+21.3);}
+ const columns=new THREE.InstancedMesh(new THREE.CylinderGeometry(.65,.85,13,10),stone,31);
+ const windows=new THREE.InstancedMesh(new THREE.BoxGeometry(2.5,4,.25),glass,93);
+ const dummy=new THREE.Object3D();let ci=0,wi=0;
+ for(let i=-15;i<=15;i++){
+   dummy.position.set(x+i*5.2,11.5,z+18);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();columns.setMatrixAt(ci++,dummy.matrix);
+   for(const y of [7,15,25]){dummy.position.set(x+i*5.2,y+5,z+21.3);dummy.updateMatrix();windows.setMatrixAt(wi++,dummy.matrix);}
+ }
+ columns.count=ci;windows.count=wi;columns.instanceMatrix.needsUpdate=true;windows.instanceMatrix.needsUpdate=true;
+ columns.castShadow=!mobileQuality;windows.castShadow=false;scene.add(columns,windows);
  for(const dx of [-66,-34,34,66])put(new THREE.BoxGeometry(17,5,22),stone,x+dx,24,z);
 }
 function addMaiden(x,z){
@@ -321,12 +329,18 @@ function bridge(z, scale = 1) {
       points.push(new THREE.Vector3(x, y, side * 4 * scale));
     }
     group.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 100, 0.7 * scale, 6, false), steel));
+    const hangers = group.userData.hangers || (group.userData.hangers = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.25*scale,0.25*scale,1,5),steel,36));
+    const hangerIndex = group.userData.hangerIndex || 0;
     for (let i = 3; i < 38; i += 2) {
       const x = (-460 + i * 23) * scale;
       const y = (53 + 58 * (1 - (x / (460 * scale)) ** 2)) * scale;
-      const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.25 * scale, 0.25 * scale, y - 53 * scale, 5), steel);
-      cable.position.set(x, (y + 53 * scale) / 2, side * 4 * scale); group.add(cable);
+      const dummy = new THREE.Object3D();
+      dummy.position.set(x,(y+53*scale)/2,side*4*scale);
+      dummy.scale.set(1,y-53*scale,1);dummy.updateMatrix();
+      hangers.setMatrixAt(hangerIndex+(i-3)/2,dummy.matrix);
     }
+    group.userData.hangerIndex = hangerIndex + 18;
+    if(side===1){hangers.count=36;hangers.instanceMatrix.needsUpdate=true;group.add(hangers);}
   }
   group.position.z = z; scene.add(group);
 }
