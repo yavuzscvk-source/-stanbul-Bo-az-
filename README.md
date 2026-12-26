@@ -15,12 +15,12 @@ Browser-based 3D maritime exploration project built with Three.js and Vite. Desk
 ## Current build
 - Added 1,800 real OpenStreetMap building footprints along both Bosphorus shores, with instanced facades, roof materials and window details.
 - Added recognizable 3D landmark silhouettes for Ortaköy Mosque, Dolmabahçe Palace, Maiden’s Tower and Rumeli Fortress.
-- Added a CC0 detailed player speedboat model, using a lighter LOD on mobile.
+- Added a CC0 player fleet: sport speedboat, personal watercraft and harbour tug, with lighter LODs on mobile.
 - Added Poly Haven PBR materials, sailing-ship traffic and adaptive 1K/2K HDR environment lighting.
 - Added 1K brick, concrete, and roof tile PBR materials plus procedural micro-ripples in the water.
 - Reduced the shoreline building count and water mesh workload for better browser performance.
 - Removed the floating flat white wake plane that appeared to follow under the player boat.
-- Added two waypoint missions with rewards, a currency balance, engine upgrades, and browser-local save data.
+- Added waypoint missions, a timed three-checkpoint sprint race, rewards, a currency balance, engine upgrades, purchasable boats and browser-local save data.
 - Added asset/license credits in ASSET_CREDITS.md.
 
 ## Previous fixes
@@ -30,7 +30,7 @@ Browser-based 3D maritime exploration project built with Three.js and Vite. Desk
 - Reduced water mesh workload and limited device pixel ratio for smoother mobile rendering.
 
 ## Roadmap
-Accurate shoreline and terrain contours, high-detail bespoke landmark models, boat ownership, races, audio, expanded missions, and broader device QA remain on the roadmap. This remains an evolving playable build, not a finished photorealistic simulator.
+Accurate shoreline and terrain contours, high-detail bespoke landmark models, more boat types, audio, expanded mission chains, and broader device QA remain on the roadmap. This remains an evolving playable build, not a finished photorealistic simulator.
 
 ## Asset licenses
 All third-party assets are CC0 and are documented in ASSET_CREDITS.md.
