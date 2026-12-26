@@ -6,6 +6,7 @@ import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import './style.css';
 
 // Core scene
+const mobileQuality = matchMedia('(max-width: 700px)').matches;
 const canvas = document.querySelector('#game');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x8ca9b0);
@@ -15,7 +16,7 @@ camera.position.set(0, 17, 40);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, matchMedia('(max-width: 700px)').matches ? 1.2 : 1.75));
 renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = !mobileQuality;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.12;
@@ -23,7 +24,8 @@ scene.add(new THREE.HemisphereLight(0xcce5e6, 0x293d45, 1.65));
 const sun = new THREE.DirectionalLight(0xffd4a0, 3);
 sun.position.set(-180, 260, -80);
 sun.castShadow = true;
-sun.shadow.mapSize.set(1024, 1024);
+sun.castShadow = !mobileQuality;
+sun.shadow.mapSize.set(mobileQuality ? 512 : 1024, mobileQuality ? 512 : 1024);
 sun.shadow.camera.left = -300; sun.shadow.camera.right = 300;
 sun.shadow.camera.top = 300; sun.shadow.camera.bottom = -300;
 scene.add(sun);
@@ -97,7 +99,7 @@ new HDRLoader().load('https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/' + hdrR
 
 
 // Water surface: reduced tessellation keeps mobile browsers responsive.
-const waterGeo = new THREE.PlaneGeometry(1050, 12000, 72, 180);
+const waterGeo = new THREE.PlaneGeometry(1050, 12000, mobileQuality ? 48 : 72, mobileQuality ? 120 : 180);
 waterGeo.rotateX(-Math.PI / 2);
 const rippleSize = 128, rippleData = new Uint8Array(rippleSize * rippleSize * 4);
 for (let y = 0; y < rippleSize; y++) for (let x = 0; x < rippleSize; x++) {
@@ -113,7 +115,7 @@ waterNormal.repeat.set(14, 85); waterNormal.needsUpdate = true;
 const water = new THREE.Mesh(waterGeo, new THREE.MeshPhysicalMaterial({
   color: 0x16495a, metalness: 0.24, roughness: 0.13, clearcoat: 1,
   clearcoatRoughness: 0.08, envMapIntensity: 0.85, normalMap: waterNormal,
-  normalScale: new THREE.Vector2(0.22, 0.22)
+  normalScale: new THREE.Vector2(mobileQuality ? 0.14 : 0.22, mobileQuality ? 0.14 : 0.22)
 }));
 water.position.y = -0.8; water.receiveShadow = true; scene.add(water);
 const pos = waterGeo.attributes.position;
@@ -143,16 +145,17 @@ function addShoreInfrastructure() {
   for(const side of [-1,1]){
     const road=new THREE.Mesh(new THREE.BoxGeometry(22,.3,10800),roadMat);
     road.position.set(side*760,4.95,0);scene.add(road);
-    const poles=new THREE.InstancedMesh(poleGeo,mat(0x596265,.42,.65),82);
-    const lamps=new THREE.InstancedMesh(lampGeo,new THREE.MeshStandardMaterial({color:0xf3d5a0,emissive:0xffbd70,emissiveIntensity:.65}),82);
-    const trees=new THREE.InstancedMesh(treeTrunk,mat(0x65513d),54);
-    const crowns=new THREE.InstancedMesh(treeCanopy,mat(0x526c55,.95),54);
+    const infraStep=mobileQuality?120:75, poleCapacity=mobileQuality?52:82, treeCapacity=mobileQuality?28:54;
+    const poles=new THREE.InstancedMesh(poleGeo,mat(0x596265,.42,.65),poleCapacity);
+    const lamps=new THREE.InstancedMesh(lampGeo,new THREE.MeshStandardMaterial({color:0xf3d5a0,emissive:0xffbd70,emissiveIntensity:.65}),poleCapacity);
+    const trees=new THREE.InstancedMesh(treeTrunk,mat(0x65513d),treeCapacity);
+    const crowns=new THREE.InstancedMesh(treeCanopy,mat(0x526c55,.95),treeCapacity);
     const o=new THREE.Object3D();let pi=0,ti=0;
-    for(let z=-3000;z<=3000;z+=75){
+    for(let z=-3000;z<=3000;z+=infraStep){
       const bend=45*Math.sin(z/900)+25*Math.sin(z/300);
       o.position.set(side*(600+bend),9,z);o.rotation.set(0,0,0);o.scale.set(1,1,1);o.updateMatrix();poles.setMatrixAt(pi,o.matrix);
       o.position.set(side*(600+bend),13.1,z);o.scale.set(1,1,1);o.updateMatrix();lamps.setMatrixAt(pi++,o.matrix);
-      if(z%150===0&&ti<54){
+      if(Math.round((z+3000)/infraStep)%2===0&&ti<treeCapacity){
         o.position.set(side*(690+bend+(Math.sin(z*.01)*18)),7,z+24);o.scale.set(1,1,1);o.updateMatrix();trees.setMatrixAt(ti,o.matrix);
         o.position.set(side*(690+bend+(Math.sin(z*.01)*18)),13,z+24);o.scale.set(1,1,1);o.updateMatrix();crowns.setMatrixAt(ti++,o.matrix);
       }
@@ -178,14 +181,16 @@ async function loadRealCity() {
     if (!response.ok) throw new Error('Building dataset unavailable');
     const compressed = await response.arrayBuffer();
     const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'));
-    const city = JSON.parse(await new Response(stream).text()), rows = city.b || [];
+    const city = JSON.parse(await new Response(stream).text()), allRows = city.b || [];
+    const rows = mobileQuality ? allRows.slice(0, 1250) : allRows;
     const box = new THREE.BoxGeometry(1, 1, 1), roofGeo = new THREE.BoxGeometry(1.025, 0.35, 1.025);
     const windowGeo = new THREE.BoxGeometry(1.15, 1.25, 0.12);
     const windowMat = new THREE.MeshStandardMaterial({ color: 0x233c49, roughness: 0.24, metalness: 0.35, emissive: 0x172a32, emissiveIntensity: 0.18 });
     const facades = [brickFacade, concreteFacade, mat(0xbcae98, 0.92), mat(0x9d9c91, 0.95)];
     const meshes = facades.map(m => { const mesh = new THREE.InstancedMesh(box, m, rows.length); mesh.count = 0; return mesh; });
     const roofs = new THREE.InstancedMesh(roofGeo, tiledRoof, rows.length); roofs.count = 0;
-    const windows = new THREE.InstancedMesh(windowGeo, windowMat, 26000);
+    const windowCapacity = mobileQuality ? 10500 : 26000;
+    const windows = new THREE.InstancedMesh(windowGeo, windowMat, windowCapacity);
     const o = new THREE.Object3D(); let wc = 0;
     rows.forEach((r, i) => {
       const [x0,z,w0,d0,h0,a0,type] = r;
@@ -197,15 +202,15 @@ async function loadRealCity() {
       o.position.set(x,h/2+5,z); o.rotation.set(0,a,0); o.scale.set(w,h,d); o.updateMatrix(); meshes[mi].setMatrixAt(meshes[mi].count++,o.matrix);
       o.position.set(x,h+5.22,z); o.scale.set(w,1,d); o.updateMatrix(); roofs.setMatrixAt(roofs.count++,o.matrix);
       const floors=Math.min(12,Math.max(1,Math.floor(h/3.2))), panes=Math.min(12,Math.max(1,Math.floor(w/6.5)));
-      for(const sign of [-1,1]) for(let f=0;f<floors;f++) for(let n=0;n<panes&&wc<26000;n++){
+      for(const sign of [-1,1]) for(let f=0;f<floors;f++) for(let n=0;n<panes&&wc<windowCapacity;n++){
         const lx=-w/2+(n+0.5)*w/panes, lz=sign*(d/2+0.055);
         o.position.set(x+lx*Math.cos(a)+lz*Math.sin(a),7.3+f*3.15,z-lx*Math.sin(a)+lz*Math.cos(a));
         o.rotation.set(0,a,0); o.scale.set(1,1,1); o.updateMatrix(); windows.setMatrixAt(wc++,o.matrix);
       }
     });
-    meshes.forEach(m=>{m.instanceMatrix.needsUpdate=true;m.castShadow=true;m.receiveShadow=true;scene.add(m);});
-    roofs.instanceMatrix.needsUpdate=true;scene.add(roofs);
-    windows.count=wc;windows.instanceMatrix.needsUpdate=true;scene.add(windows);
+    meshes.forEach(m=>{m.instanceMatrix.needsUpdate=true;m.castShadow=false;m.receiveShadow=!mobileQuality;scene.add(m);});
+    roofs.instanceMatrix.needsUpdate=true;roofs.castShadow=false;scene.add(roofs);
+    windows.count=wc;windows.instanceMatrix.needsUpdate=true;windows.castShadow=false;scene.add(windows);
     console.info('OpenStreetMap waterfront buildings loaded:',rows.length);
   } catch(e) { console.warn('Real city data unavailable; procedural city fallback active.',e); }
 }
@@ -520,7 +525,7 @@ document.querySelector('#sound').onclick = () => {
 
 document.querySelectorAll('[data-control]').forEach(button => {
   const control = button.dataset.control;
-  const press = event => { event.preventDefault(); button.setPointerCapture?.(event.pointerId); touch[control] = Number(button.dataset.value); button.classList.add('pressed'); };
+  const press = event => { event.preventDefault(); try { button.setPointerCapture?.(event.pointerId); } catch {} touch[control] = Number(button.dataset.value); button.classList.add('pressed'); };
   const release = event => { event.preventDefault(); touch[control] = 0; button.classList.remove('pressed'); };
   button.addEventListener('pointerdown', press);
   button.addEventListener('pointerup', release);
@@ -662,7 +667,7 @@ function animate() {
 
     waterNormal.offset.set(t * 0.0018, t * 0.006);
     // Wave geometry updates every few frames to reduce mobile GPU/CPU load.
-    if (++frame % 4 === 0) {
+    if (++frame % (mobileQuality ? 8 : 4) === 0) {
       for (let i = 0; i < pos.count; i++) {
         const x = base[i * 3], z = base[i * 3 + 2];
         pos.array[i * 3 + 1] = base[i * 3 + 1]
