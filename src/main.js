@@ -209,7 +209,37 @@ async function loadRealCity() {
     console.info('OpenStreetMap waterfront buildings loaded:',rows.length);
   } catch(e) { console.warn('Real city data unavailable; procedural city fallback active.',e); }
 }
+
 loadRealCity();
+async function loadRealCoastline() {
+  try {
+    const response=await fetch('/data/bosphorus-coastline.bin');
+    if(!response.ok)throw new Error('OSM coastline unavailable');
+    const bytes=await response.arrayBuffer();
+    const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    const data=JSON.parse(await new Response(stream).text());
+    const stone=new THREE.MeshStandardMaterial({color:0x8b8a7e,roughness:.95});
+    const edge=new THREE.MeshStandardMaterial({color:0xc1b39a,roughness:.82});
+    let count=0;
+    for(const line of data.lines){
+      const points=line.map(([x,z])=>new THREE.Vector3(x/10,5.35,z/10));
+      if(points.length<3)continue;
+      const meanX=points.reduce((a,p)=>a+p.x,0)/points.length;
+      const meanZ=points.reduce((a,p)=>a+p.z,0)/points.length;
+      if(Math.abs(meanX)>1450||Math.abs(meanZ)>5200)continue;
+      const curve=new THREE.CatmullRomCurve3(points);
+      const wall=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(24,points.length*2),1.7,5,false),stone);
+      wall.receiveShadow=true;scene.add(wall);
+      const lipPoints=points.map(p=>new THREE.Vector3(p.x,6.6,p.z));
+      const lipCurve=new THREE.CatmullRomCurve3(lipPoints);
+      scene.add(new THREE.Mesh(new THREE.TubeGeometry(lipCurve,Math.max(24,points.length*2),.34,5,false),edge));
+      count++;
+    }
+    console.info('OpenStreetMap coastline segments loaded:',count);
+  } catch(error) { console.warn('Using curved procedural shoreline fallback.',error); }
+}
+loadRealCoastline();
+
 
 function block(x, z, w, h, d, c = 0xc7b79d) {
   const group = new THREE.Group(), body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c));
